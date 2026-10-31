@@ -1,0 +1,50 @@
+# Generated build output
+backend/target/
+backend/effective-pom*
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE and editor metadata
+.idea/
+.vscode/
+
+# Maven wrapper configuration
+# DO NOT ignore: .mvn/wrapper/maven-wrapper.jar
+# The wrapper jar is committed and should be tracked.
+
+# Generated documentation
+*.adoc
+target/generated-docs/
+
+# Environment files with secrets
+.env
+.env.*
+*.env
+local.env
+secrets.*
+credentials.*
+application-local.yaml
+application-dev.yaml
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Database files (local development)
+*.sqlite
+*.db
+*.sqlite3
+
+# Local credentials and secrets
+*.key
+*.pem
+private.key
+id_rsa
+id_ed25519
+
+# Build cache
+.cache/
