@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Log Kiro Session Start",
+      "trigger": "SessionStart",
+      "description": "Log session start events",
+      "action": {
+        "type": "command",
+        "command": "if (-not (Test-Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\")) { New-Item -ItemType Directory -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\" | Out-Null }; Add-Content -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\\session.log\" -Value \"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - Session Started - Kiro Version: $($args[0].kiroVersion)\""
+      }
+    }
+  ]
+}

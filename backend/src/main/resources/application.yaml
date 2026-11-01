@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: life-simulator
+  datasource:
+    url: ${LIFESIMULATOR_DB_URL:jdbc:postgresql://localhost:5432/life_simulator}
+    username: ${LIFESIMULATOR_DB_USERNAME:postgres}
+    password: ${LIFESIMULATOR_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${LIFESIMULATOR_SESSION_COOKIE_SECURE:false}

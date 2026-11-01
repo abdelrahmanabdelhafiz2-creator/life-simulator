@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Log Kiro Tool Usage",
+      "trigger": "PostToolUse",
+      "description": "Log all Kiro tool usage to track development activity",
+      "action": {
+        "type": "command",
+        "command": "if (-not (Test-Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\")) { New-Item -ItemType Directory -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\" | Out-Null }; Add-Content -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\\tool_usage.log\" -Value \"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - Tool: $($args[0].toolName) - Session: $($args[0].sessionId)\""
+      }
+    }
+  ]
+}

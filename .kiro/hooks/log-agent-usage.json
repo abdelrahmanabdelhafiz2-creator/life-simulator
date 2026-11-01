@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Log Kiro Agent Usage",
+      "trigger": "PostTaskExec",
+      "description": "Log agent usage for Kiro Crew visibility",
+      "action": {
+        "type": "command",
+        "command": "if (-not (Test-Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\")) { New-Item -ItemType Directory -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\" | Out-Null }; Add-Content -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\\agent_usage.log\" -Value \"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - Agent: $($args[0].agentName) - Task: $($args[0].task) - Duration: $($args[0].durationMs)ms\""
+      }
+    }
+  ]
+}

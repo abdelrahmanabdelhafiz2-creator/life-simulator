@@ -1,0 +1,1478 @@
+LIFE SIMULATOR
+COMPLETE DATABASE AND DATA ARCHITECTURE EXPLANATION
+======================================================================
+
+Document status
+----------------
+This is a documentation reference for the current frontend and the
+proposed PostgreSQL schema. It does not create, connect to, or execute a
+database. The schema in database/schema.sql is design-only.
+
+The project currently contains a static browser frontend. There is no
+Spring Boot application, Java source, JDBC configuration, JPA entity,
+repository, migration runner, PostgreSQL connection, or deployed database
+in this repository.
+
+The authoritative implementation evidence is:
+
+  frontend/js/app.js
+  frontend/index.html
+  frontend/css/style.css
+
+The authoritative proposed relational design is:
+
+  database/schema.sql
+
+The supporting design and discovery documents are:
+
+  database/DATABASE_DESIGN_REPORT.md
+  database/ER_DIAGRAM.md
+  database/DATA_DICTIONARY.md
+  database/API_MAPPING.md
+  database/discovery-audit/COMPLETE_CODEBASE_DATA_AUDIT.md
+  database/discovery-audit/DATA_SOURCE_INVENTORY.md
+  database/discovery-audit/COMPLETE_DATA_DICTIONARY.md
+  database/discovery-audit/DATABASE_SCHEMA_AUDIT.md
+  database/discovery-audit/DATABASE_GAP_ANALYSIS.md
+  database/discovery-audit/DATA_FLOW_DIAGRAM.md
+  database/discovery-audit/DATA_SECURITY_AUDIT.md
+  database/discovery-audit/DISCOVERY_SUMMARY.md
+
+No real credentials or secret values are reproduced here.
+
+
+1. CURRENT DATABASE STATUS
+======================================================================
+
+1.1 What exists now
+--------------------
+The browser application keeps one JavaScript object named data in memory.
+Its top-level members are:
+
+  goals[]          life goals
+  commitments[]    schedule commitments
+  income[]         recurring income assumptions
+  expenses[]       recurring expense assumptions
+  settings         workspace and preference values
+
+The browser persists this object as JSON in localStorage. The demo plan
+uses the key life-simulator. A personal plan uses
+life-simulator-personal-data. The application also stores frontend-only account
+and session markers:
+
+  life-simulator-personal-account
+  life-simulator-demo-session
+  life-simulator-session-mode
+  life-simulator-onboarding-mode
+
+There is no sessionStorage, IndexedDB, cookie, static JSON data file, or
+active HTTP API request. app.js declares a base URL of
+http://localhost:8080/api, but it never calls fetch, XMLHttpRequest, or
+an HTTP client.
+
+The frontend account object contains the submitted password in browser
+storage. This is a confirmed demo limitation and is not an acceptable
+backend authentication design. The value must not be migrated or copied
+into users.password_hash.
+
+1.2 What does not exist now
+---------------------------
+PostgreSQL is not active. schema.sql is not a database instance and has
+not been executed by this project. The proposed tables do not contain
+current application rows.
+
+The authentication, account recovery, account deletion, saved What If
+scenarios, audit logging, and AI integration shown in the design
+documents are future backend capabilities. Their frontend screens are
+demo interfaces and validation only.
+
+1.3 Intended architecture
+-------------------------
+
+  Browser frontend
+        |
+        | HTTPS JSON requests
+        v
+  Spring Boot REST controllers
+        |
+        v
+  Application services
+        |
+        v
+  Spring Data repositories
+        |
+        v
+  Hibernate / JPA ORM
+        |
+        v
+  PostgreSQL
+
+Frontend:
+  Displays forms and views, sends DTO-shaped requests, and renders
+  responses. It must not be trusted to choose an owner ID or enforce
+  authorization.
+
+Controller layer:
+  Defines HTTP endpoints, parses request DTOs, performs request-shape
+  validation, and maps service results to response DTOs. Controllers
+  should not contain database ownership logic or expose JPA entities.
+
+Service layer:
+  Applies business rules, obtains the authenticated principal, enforces
+  ownership, coordinates transactions, hashes passwords, calculates
+  conflicts, and constructs dashboard results.
+
+Repository layer:
+  Executes owner-scoped database operations through Spring Data. A child
+  lookup should include the authenticated owner where appropriate so a
+  user cannot retrieve another user's row by guessing an identifier.
+
+Hibernate/JPA:
+  Maps Java entities and relationships to SQL operations. It tracks
+  changes and translates entity queries into PostgreSQL SQL.
+
+PostgreSQL:
+  Provides durable storage, constraints, foreign keys, indexes,
+  transactions, and type enforcement. It is the proposed future system
+  of record, not the current browser storage.
+
+
+2. COMPLETE PROPOSED SCHEMA
+======================================================================
+
+The actual schema defines exactly 11 tables:
+
+  users
+  user_profiles
+  user_preferences
+  life_goals
+  schedule_events
+  income_entries
+  expense_entries
+  what_if_scenarios
+  scenario_modifications
+  user_security_questions
+  audit_logs
+
+The schema begins with CREATE EXTENSION IF NOT EXISTS pgcrypto. This
+extension supplies gen_random_uuid(), which is used for generated UUID
+identifiers. The DDL is ordered so referenced parent tables are declared
+before child tables.
+
+
+3. TABLE-BY-TABLE EXPLANATION
+======================================================================
+
+3.1 users
+---------
+Purpose:
+  The users table is the identity and ownership root. A personal account
+  or a deliberately isolated demo identity can own profiles, preferences,
+  goals, schedule events, budget entries, scenarios, security questions, and
+  audit records.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    The server-generated account identifier. UUID means universally
+    unique identifier. It is the primary key and is referenced by child
+    tables. It is required and never null.
+
+  email varchar(320) NOT NULL
+    The login and contact identifier. PostgreSQL varchar(n) stores text
+    with a maximum length. It is required. The users_email_lower_chk
+    check requires the stored value to equal lower(email), and
+    users_email_unique prevents duplicate addresses.
+
+  password_hash text
+    A password hash, not a plaintext password. It is nullable because a
+    DEMO account may not have a password. The password rule check
+    requires it for PERSONAL accounts. The backend should produce this
+    value using a password-hashing function such as Argon2id or BCrypt.
+
+  account_type varchar(16) NOT NULL DEFAULT 'PERSONAL'
+    Identifies PERSONAL or DEMO. The check constraint rejects all other
+    values. The default applies when the backend does not explicitly
+    choose a type.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+    Creation timestamp. timestamptz stores an instant with time-zone-aware
+    PostgreSQL behavior. It is required and generated by the database.
+
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Last identity update timestamp. The application or a database trigger
+    must update it when the row changes; DEFAULT alone only handles
+    insertion.
+
+  deleted_at timestamptz
+    Optional soft-delete marker. NULL means no deletion marker. The
+    project has not decided whether account deletion is hard, soft, or a
+    queued workflow.
+
+Constraints and behavior:
+  A user is created by a future sign-up service. The service normalizes
+  the email, hashes the password, creates the user, and normally creates
+  the profile and preferences in one transaction. Reads are performed
+  through the authenticated identity. Deleting a user cascades to profile,
+  preferences, goals, schedule, budget, scenarios, and security questions.
+  Audit rows use SET NULL so an audit history can remain without the
+  deleted user row.
+
+Example:
+  A synthetic personal account may have id
+  00000000-0000-0000-0000-000000000001, a lowercase test email, account
+  type PERSONAL, and a password hash. No real password belongs in this
+  document or in a browser migration.
+
+3.2 user_profiles
+------------------
+Purpose:
+  Stores display and onboarding information separately from credentials
+  and security identity.
+
+Columns:
+
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+    Both the primary key and foreign key. It means one profile belongs to
+    one user and a user has at most one profile. A profile cannot exist
+    without its user.
+
+  full_name varchar(200) NOT NULL
+    Required display name. user_profiles_full_name_chk requires the
+    trimmed value to be non-empty.
+
+  planning_focus varchar(200)
+    Optional onboarding or profile focus, such as Career planning.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Profile lifecycle timestamps.
+
+Creation and retrieval:
+  The sign-up or onboarding service creates this row. Profile endpoints
+  read and update it through the current authenticated user. Deleting
+  the parent user cascades to the profile.
+
+3.3 user_preferences
+---------------------
+Purpose:
+  Stores user-editable settings and plan calculation inputs.
+
+Columns:
+
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+    One-to-one owner key. It is both the primary key and foreign key.
+
+  theme varchar(16) NOT NULL DEFAULT 'light'
+    Current allowed values are light and dark.
+
+  language varchar(32) NOT NULL DEFAULT 'English'
+    Current allowed values are English, Spanish, and French.
+
+  notifications_enabled boolean NOT NULL DEFAULT true
+    A preference flag only. It is not a notification delivery record.
+
+  weekly_capacity_hours numeric(6,2) NOT NULL DEFAULT 40.00
+    Non-negative weekly planning capacity. NUMERIC provides exact decimal
+    arithmetic suitable for a planning value.
+
+  savings_target numeric(12,2) NOT NULL DEFAULT 0.00
+    Non-negative target used by budget conflict calculations. The current
+    frontend treats it as a monthly numeric threshold; the product should
+    confirm this meaning.
+
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Preference modification timestamp.
+
+The four check constraints validate theme, language, capacity, and
+savings. A future preferences service updates this row and deletes it
+through user cascade behavior.
+
+3.4 life_goals
+---------------
+Purpose:
+  Stores the persistent goals displayed in Life Map and Overview.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Server-generated goal identifier.
+
+  owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    Required owner. It prevents an ownerless goal and deletes the goal
+    when its user is deleted.
+
+  title varchar(200) NOT NULL
+    Goal name. The check requires a non-empty trimmed title.
+
+  description text
+    Optional long-form description. TEXT has no small declared length
+    limit and is appropriate for user-entered narrative content.
+
+  category varchar(100) NOT NULL
+    Current free-text category such as Education, Career, Financial, or
+    Personal. There is no category table in the actual schema.
+
+  priority varchar(16) NOT NULL
+    Must be HIGH, MEDIUM, or LOW according to the check constraint.
+
+  target_date date NOT NULL
+    Calendar deadline without a time-of-day. The frontend has a target
+    date field, although loaded frontend data can be more permissive than
+    this proposed NOT NULL rule.
+
+  required_weekly_hours numeric(6,2) NOT NULL DEFAULT 0
+    Weekly effort requirement. It must be non-negative.
+
+  estimated_budget numeric(12,2) NOT NULL DEFAULT 0
+    Estimated goal cost. It must be non-negative.
+
+  status varchar(32) NOT NULL DEFAULT 'PLANNING'
+    Must be PLANNING, IN_PROGRESS, ON_HOLD, or COMPLETED.
+
+  progress_percent numeric(5,2) NOT NULL DEFAULT 0
+    Manual/display progress from 0 through 100 inclusive.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Lifecycle timestamps.
+
+Behavior:
+  A future POST /api/goals validates the request, obtains the owner from
+  authentication rather than the request body, inserts the row, and
+  returns a DTO. GET, PATCH, and DELETE operations must be owner-scoped.
+  Deleting the user cascades to goals. Goal milestones are not present
+  because the frontend has no milestone object or milestone CRUD.
+
+Frontend mismatch:
+  The browser uses string IDs such as g1 and stores hours, budget, and
+  title/status values directly. The backend proposal uses UUIDs and
+  normalized uppercase enum values. Mapping and validation must be
+  explicit.
+
+3.5 schedule_events
+--------------------
+Purpose:
+  Stores recurring or one-time commitments used for weekly allocation
+  and overlap detection.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Event identifier.
+
+  owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    Required owner and cascade relationship.
+
+  title varchar(200) NOT NULL
+    Event name. The trimmed title must be non-empty.
+
+  day_of_week smallint NOT NULL
+    Integer from 0 through 6. The API must document which day is 0;
+    Sunday=0 is the recommended mapping in the supporting dictionary.
+
+  start_time time NOT NULL
+    Local time-of-day. The schema does not contain a time-zone column.
+
+  duration_minutes integer NOT NULL
+    Duration in whole minutes, constrained from 15 through 1440. The
+    frontend currently stores hours, so a value such as 6 hours must be
+    converted to 360 minutes.
+
+  recurrence varchar(32) NOT NULL DEFAULT 'WEEKLY'
+    Must be WEEKLY, BIWEEKLY, MONTHLY, or ONCE. Product approval is still
+    needed for the exact recurrence semantics.
+
+  event_type varchar(16) NOT NULL DEFAULT 'FIXED'
+    Must be FIXED or FLEXIBLE. Conflict detection focuses on overlapping
+    fixed events.
+
+  category varchar(100) NOT NULL DEFAULT 'Personal'
+    Free-text classification.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Lifecycle timestamps.
+
+Behavior:
+  A schedule POST validates title, day, time, duration, recurrence, type,
+  and category. It saves the owner-scoped event. Reads and updates must
+  use both event ID and authenticated owner. Deleting a user cascades.
+
+Limitations:
+  The design does not model calendar dates, exceptions, holidays,
+  time zones, event end times, or recurrence rule metadata. These are
+  missing requirements, not hidden tables.
+
+3.6 income_entries
+-------------------
+Purpose:
+  Stores recurring income assumptions for an owner's budget.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Income identifier.
+
+  owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    Owner and cascade relationship.
+
+  title varchar(200) NOT NULL
+    Label such as Part-time salary. Trimmed value must be non-empty.
+
+  amount numeric(12,2) NOT NULL
+    Non-negative exact decimal amount.
+
+  frequency varchar(16) NOT NULL
+    Must be MONTHLY or WEEKLY.
+
+  category varchar(100) NOT NULL DEFAULT 'Other'
+    Free-text classification.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Lifecycle timestamps.
+
+The current frontend calculates a monthly value as amount for Monthly or
+amount multiplied by 4.33 for Weekly. This conversion must be documented
+as a backend rule or replaced by an approved financial convention.
+
+3.7 expense_entries
+--------------------
+Purpose:
+  Stores recurring expense assumptions. Its columns and constraints match
+  income_entries, but the rows are subtracted from income.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+  owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  title varchar(200) NOT NULL
+  amount numeric(12,2) NOT NULL
+  frequency varchar(16) NOT NULL
+  category varchar(100) NOT NULL DEFAULT 'Other'
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+
+The title must be non-empty, amount must be non-negative, and frequency
+must be MONTHLY or WEEKLY. There is no currency column or transaction
+history table. These are planning assumptions, not confirmed bank
+transactions.
+
+3.8 what_if_scenarios
+----------------------
+Purpose:
+  A future container for a named, user-owned saved What If scenario.
+  The current browser scenario is temporary and has no name or ID.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Scenario identifier.
+
+  owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    Owner. A scenario cannot be read by another owner.
+
+  name varchar(200) NOT NULL
+    User-visible scenario name. It must be non-empty.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Scenario lifecycle timestamps.
+
+The unique constraint on (owner_user_id, name) prevents one owner from
+having two scenarios with the same name while allowing different owners
+to use the same name. Deleting a user cascades to scenarios, and
+deleting a scenario cascades to its modifications.
+
+3.9 scenario_modifications
+---------------------------
+Purpose:
+  Stores numeric changes applied to a saved What If scenario. It does not
+  copy the user's entire plan.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Modification identifier.
+
+  scenario_id uuid NOT NULL REFERENCES what_if_scenarios(id) ON DELETE CASCADE
+    Parent scenario. A modification cannot exist without its scenario.
+
+  field_name varchar(40) NOT NULL
+    One of AVAILABLE_WEEKLY_HOURS, MONTHLY_INCOME, MONTHLY_EXPENSES, or
+    REQUIRED_GOAL_HOURS.
+
+  numeric_value numeric(12,2) NOT NULL
+    Non-negative replacement assumption.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Modification timestamps.
+
+The unique constraint on (scenario_id, field_name) allows at most one
+value for each supported override in a scenario. The service combines
+these values with the current owner plan and calculates a result. Whether
+scenarios should snapshot a historical plan is unresolved.
+
+3.10 user_security_questions
+----------------------------
+Purpose:
+  Stores exactly three security-question configurations for a Personal
+  Account. The answer itself is never stored; only a secure backend hash
+  is persisted.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Security-question record identifier.
+
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    Account owner. Demo accounts must not receive these records.
+
+  question_number smallint NOT NULL
+    Position 1, 2, or 3, enforced by a CHECK constraint.
+
+  question_id varchar(64) NOT NULL
+    Identifier from the approved question catalog. The per-user unique
+    constraint prevents choosing the same question twice.
+
+  answer_hash text NOT NULL
+    Securely hashed answer. It must never be returned through an API,
+    written to browser storage, or logged.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now()
+    Configuration lifecycle timestamps.
+
+The unique constraints on (user_id, question_number) and
+(user_id, question_id) enforce positions and distinct questions. SQL
+constraints alone cannot guarantee that all three rows exist at every
+moment, so the backend must create or replace all three in one setup
+transaction and enable recovery only after completion.
+
+3.11 audit_logs
+----------------
+Purpose:
+  Recommended append-oriented security and operational event history.
+  It is not a frontend entity.
+
+Columns:
+
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+    Audit event identifier.
+
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL
+    Optional actor. SET NULL preserves the audit event if the account is
+    deleted.
+
+  event_type varchar(80) NOT NULL
+    Short event code such as SIGN_IN_SUCCESS. It must be non-empty after
+    trimming.
+
+  ip_address inet
+    Optional PostgreSQL network-address value. Collection and retention
+    policy must be approved.
+
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb
+    Structured non-secret event context. Passwords, answers, hashes, and
+    recovery sessions must never be placed here.
+
+  created_at timestamptz NOT NULL DEFAULT now()
+    Event timestamp.
+
+A future service may record sign-in, recovery, deletion, and ownership
+events. It should not allow ordinary users to edit security history.
+
+
+4. ALL RELATIONSHIPS AND REFERENTIAL INTEGRITY
+======================================================================
+
+The proposed relationships are:
+
+  users 1 -------- 1 user_profiles
+  users 1 -------- 1 user_preferences
+  users 1 -------- many life_goals
+  users 1 -------- many schedule_events
+  users 1 -------- many income_entries
+  users 1 -------- many expense_entries
+  users 1 -------- many what_if_scenarios
+  what_if_scenarios 1 -------- many scenario_modifications
+  users 1 -------- many user_security_questions
+  users 1 -------- many audit_logs
+
+There are no many-to-many relationships in the actual schema.
+
+4.1 users to user_profiles
+---------------------------
+Parent key: users.id
+Child key: user_profiles.user_id
+Cardinality: one user to zero-or-one profile in the database, intended as
+one-to-one when account setup is complete.
+Enforcement: child primary key is also a foreign key.
+Deletion: ON DELETE CASCADE removes the profile with its user.
+
+4.2 users to user_preferences
+-----------------------------
+The same shared-primary-key pattern provides one preferences row per
+user. Deleting the user cascades to preferences.
+
+4.3 users to planning records
+-----------------------------
+life_goals.owner_user_id, schedule_events.owner_user_id,
+income_entries.owner_user_id, and expense_entries.owner_user_id are
+required foreign keys. Each user may own many rows. Deleting a user
+cascades to all four collections.
+
+4.4 users to scenarios and security questions
+----------------------------------------------
+Scenario owners and security-question owners are mandatory. They are
+one-to-many relationships with user deletion cascading to the child rows.
+Scenario deletion additionally cascades to scenario_modifications.
+
+4.5 users to audit_logs
+-----------------------
+An audit event may be anonymous or associated with a user. Its user_id
+foreign key is nullable and uses ON DELETE SET NULL. This differs from
+CASCADE: the event remains after the user is removed, but the actor
+reference becomes NULL.
+
+4.6 Practical foreign-key example
+----------------------------------
+Suppose a schedule event contains owner_user_id = U1. PostgreSQL checks
+that U1 exists in users.id before accepting the insert. An insert using
+U999 fails when no such user exists. This prevents a schedule row from
+pointing to a nonexistent account. The application still needs
+authorization checks: a valid U1 identifier must not be accepted from a
+client who is authenticated as U2.
+
+CASCADE means deleting the parent automatically deletes dependent rows.
+SET NULL means deleting the parent keeps the child but clears the
+nullable reference. RESTRICT is not explicitly written in this schema;
+it is the conceptual alternative in which a parent deletion is refused
+while dependent rows exist.
+
+4.7 Complete ASCII structure
+----------------------------
+
+  USERS
+    PK id
+    UK email
+      |
+      +-- 1:1 USER_PROFILES
+      |       PK/FK user_id -> users.id
+      |
+      +-- 1:1 USER_PREFERENCES
+      |       PK/FK user_id -> users.id
+      |
+      +-- 1:N LIFE_GOALS
+      |       PK id
+      |       FK owner_user_id -> users.id
+      |
+      +-- 1:N SCHEDULE_EVENTS
+      |       PK id
+      |       FK owner_user_id -> users.id
+      |
+      +-- 1:N INCOME_ENTRIES
+      |       PK id
+      |       FK owner_user_id -> users.id
+      |
+      +-- 1:N EXPENSE_ENTRIES
+      |       PK id
+      |       FK owner_user_id -> users.id
+      |
+      +-- 1:N WHAT_IF_SCENARIOS
+      |       PK id
+      |       FK owner_user_id -> users.id
+      |          |
+      |          +-- 1:N SCENARIO_MODIFICATIONS
+      |                  PK id
+      |                  FK scenario_id -> what_if_scenarios.id
+      |
+      +-- 1:N USER_SECURITY_QUESTIONS
+      |       PK id
+      |       FK user_id -> users.id
+      |
+      +-- 1:N AUDIT_LOGS
+              PK id
+              nullable FK user_id -> users.id
+
+The existing Mermaid ER diagram expresses the same structure. In Mermaid,
+the notation ||--|| means one-to-one and ||--o{ means one-to-many. The
+diagram is a design diagram, not a live database inspection.
+
+
+5. LIFE SIMULATOR FEATURES AND THE DATA MODEL
+======================================================================
+
+5.1 Users and accounts
+----------------------
+The proposed model separates credentials (users), display/profile data
+(user_profiles), and settings/calculation inputs (user_preferences).
+This avoids copying a name or preference into every goal row.
+
+The frontend currently combines some of these concepts inside settings
+and stores a separate local account object. The backend must not import
+the local plaintext password. A server-created user identity should own
+all personal data.
+
+5.2 Life Map
+------------
+Each life_goals row represents one goal. Its owner_user_id connects it to
+the account. Title, description, category, priority, deadline, effort,
+budget, status, and progress correspond to the frontend goal object.
+
+There is no goal_milestones table, history table, completion event table,
+or category catalog. Progress is currently a displayed numeric field.
+Whether progress should remain manual or become milestone-derived needs
+approval.
+
+5.3 Schedule
+------------
+The frontend commitment object has a named day, time, duration in hours,
+type, category, and optional recurrence. The proposed table normalizes
+duration to integer minutes and day to smallint. The API must document
+the day-number mapping and convert hours to minutes.
+
+The table does not represent time zones, date-specific exceptions,
+calendar dates, or complex recurrence rules. Those are known gaps.
+
+5.4 Budget
+----------
+Income and expense assumptions are separate rows with exact decimal
+amounts and Monthly or Weekly frequency. A service can calculate:
+
+  monthly_income =
+      SUM(amount for MONTHLY income)
+      + SUM(amount * 4.33 for WEEKLY income)
+
+  monthly_expenses =
+      SUM(amount for MONTHLY expenses)
+      + SUM(amount * 4.33 for WEEKLY expenses)
+
+  monthly_balance = monthly_income - monthly_expenses
+
+The 4.33 rule is current frontend behavior, not a universally correct
+financial standard. Currency, tax, transaction history, and period
+boundaries are not represented.
+
+5.5 Conflict Center
+--------------------
+Conflicts are derived, not stored. A service can load preferences,
+non-completed goals, schedule events, and income/expense rows, then
+calculate:
+
+  weekly time deficit
+  balance below savings target
+  goal budgets above available balance
+  past incomplete goal deadlines
+  overlapping fixed commitments on the same day
+
+Persisting conflict rows would risk stale results after source data
+changes. The future API should expose stable codes such as
+WEEKLY_TIME_DEFICIT and OVERLAPPING_FIXED_EVENTS rather than relying
+only on UI titles.
+
+5.6 What If
+-----------
+The browser currently keeps four nullable overrides in memory:
+
+  hours
+  income
+  expenses
+  goalHours
+
+The proposed saved form has a scenario parent and one modification per
+supported field. It does not duplicate goals, events, or budget rows.
+At calculation time, the service can read the owner's current plan,
+replace selected values, and return a comparison.
+
+The design has not decided whether a saved scenario references the live
+plan or a historical snapshot/version. A snapshot would preserve history
+but requires additional design. No scenario save UI currently exists.
+
+5.7 Dashboard
+-------------
+Dashboard values should be calculated from source facts:
+
+  active goal count
+  committed weekly hours
+  available hours
+  monthly income
+  monthly expenses
+  balance
+  savings-after-target
+  next incomplete deadline
+  active conflicts
+
+These are not tables or authoritative columns in the proposal. Caching
+may be added later only if measured performance requires it.
+
+5.8 AI Assistant
+-----------------
+The current assistant is a hardcoded demo response. It accepts text in
+the browser, escapes it for HTML, and reports aggregate counts from the
+current in-memory plan. No external provider or conversation table
+exists.
+
+A future AI service might receive minimized, authorized goal, schedule,
+budget, and conflict DTOs. It must not query PostgreSQL directly on
+behalf of a user, expose another owner's plan, or receive passwords,
+security answers, recovery sessions, or unnecessary personal data. Retention and provider
+decisions remain unresolved.
+
+
+6. COMPLETE DATA FLOW EXAMPLES
+======================================================================
+
+6.1 Creating a user
+-------------------
+1. The frontend sends email, password, and full name to a future sign-up
+   controller.
+2. The controller validates request shape and does not persist the raw
+   password.
+3. The service normalizes the email and hashes the password.
+4. In one transaction, repositories insert users, user_profiles, and
+   user_preferences.
+5. PostgreSQL checks uniqueness, lowercase email, account type, and
+   required values.
+6. The service returns a safe user DTO, never password_hash.
+7. The authenticated session or token identifies the user for later
+   owner-scoped requests.
+
+Relevant tables: users, user_profiles, user_preferences, and optionally
+audit_logs.
+
+6.2 Creating a life goal
+------------------------
+1. The frontend sends goal fields.
+2. The controller validates text, date, numeric ranges, and enum values.
+3. The service obtains the authenticated user, ignoring any client-supplied
+   owner ID.
+4. The repository inserts owner_user_id and goal fields.
+5. PostgreSQL enforces the user foreign key and goal checks.
+6. A GET request returns only rows belonging to that owner.
+7. The frontend renders the returned DTO.
+
+Relevant tables: users and life_goals.
+
+6.3 Creating a schedule event
+-----------------------------
+1. The frontend submits title, day, start time, duration, recurrence,
+   type, and category.
+2. The controller validates the request.
+3. The service converts frontend hours to duration_minutes and applies
+   the approved day mapping.
+4. The repository inserts the event with the authenticated owner.
+5. PostgreSQL checks day, duration, recurrence, and type.
+6. Conflict calculation can compare the new event with other fixed
+   events owned by the same user.
+
+Relevant tables: users and schedule_events.
+
+6.4 Adding an expense
+---------------------
+1. The frontend submits a title, decimal amount, frequency, and category.
+2. The controller and service reject negative amounts and invalid
+   frequencies.
+3. The repository inserts owner_user_id into expense_entries.
+4. The budget service loads the owner's income and expenses.
+5. It normalizes weekly amounts using the approved conversion rule.
+6. It returns totals and entries in a budget DTO.
+
+Relevant tables: users, income_entries, expense_entries, and
+user_preferences for savings_target.
+
+6.5 Creating a What If scenario
+-------------------------------
+1. The client submits a scenario name and supported modifications.
+2. The service verifies the owner and validates each field name.
+3. A what_if_scenarios row is inserted.
+4. scenario_modifications rows are inserted in the same transaction.
+5. The unique constraint rejects duplicate names or duplicate fields.
+6. Running the scenario reads the owner plan and applies replacements in
+   memory for calculation. The original rows are not changed.
+7. Deleting the scenario cascades to its modifications.
+
+Relevant tables: users, what_if_scenarios, and
+scenario_modifications.
+
+6.6 Calculating conflicts
+-------------------------
+1. The service loads the authenticated user's preferences, active goals,
+   schedule events, income, and expenses.
+2. It calculates available time from capacity minus commitment duration.
+3. It calculates required goal hours from non-completed goals.
+4. It calculates normalized monthly income and expenses.
+5. It evaluates deadline and overlap rules.
+6. It returns conflict DTOs. No conflict INSERT is required.
+
+Relevant tables: user_preferences, life_goals, schedule_events,
+income_entries, and expense_entries. Conflict output is derived.
+
+
+7. SQL CONCEPTS USED BY THE ACTUAL SCHEMA
+======================================================================
+
+CREATE EXTENSION:
+  Enables PostgreSQL extension functionality. pgcrypto is used for
+  gen_random_uuid(). This statement is part of the design DDL and has
+  not been executed here.
+
+CREATE TABLE:
+  Declares a relational table and its columns and constraints. Every
+  proposed application table uses CREATE TABLE.
+
+UUID:
+  A 128-bit identifier represented by PostgreSQL's uuid type. It is
+  useful for non-sequential identifiers and distributed systems. The
+  schema uses UUID primary keys and gen_random_uuid().
+
+BIGINT:
+  A signed 64-bit integer. BIGINT is not used in the actual schema. It
+  must not be substituted for UUID merely because it is common in other
+  designs.
+
+VARCHAR(n):
+  Variable-length text with a declared maximum. The schema uses it for
+  email, names, categories, statuses, and event types.
+
+TEXT:
+  Variable-length text without a small declared maximum. The schema uses
+  it for password_hash, descriptions, and answer_hash.
+
+BOOLEAN:
+  True/false type. The schema uses it for notifications_enabled.
+
+DATE:
+  Calendar date without a time of day. life_goals.target_date uses DATE.
+
+TIME:
+  Time of day without a date. schedule_events.start_time uses TIME.
+
+TIMESTAMPTZ:
+  Timestamp with time-zone-aware instant semantics. It is used for
+  lifecycle timestamps, reset expiry, and audit timestamps.
+
+NUMERIC(precision, scale):
+  Exact decimal number. NUMERIC(12,2) supports monetary values with two
+  decimal places; NUMERIC(6,2) is used for hours and capacity.
+
+SMALLINT and INTEGER:
+  Exact whole-number types. day_of_week uses SMALLINT and duration_minutes
+  uses INTEGER.
+
+INET:
+  PostgreSQL network-address type. audit_logs.ip_address uses INET.
+
+JSONB:
+  PostgreSQL's binary JSON representation. audit_logs.metadata uses
+  JSONB for structured non-secret context.
+
+PRIMARY KEY:
+  Uniquely identifies each row and is implicitly NOT NULL. Every table
+  has a primary key; profile and preference keys also act as foreign keys.
+
+FOREIGN KEY:
+  Requires a child reference to match an existing parent key. It provides
+  referential integrity, such as preventing an event for a nonexistent
+  user.
+
+UNIQUE:
+  Rejects duplicate values. The schema uses unique email, owner/name,
+  question position/question ID, and scenario/field combinations.
+
+NOT NULL:
+  Requires a value. It is used for required identity, ownership, facts,
+  and lifecycle fields. Nullable columns are intentional, such as
+  deleted_at, planning_focus, and audit user_id.
+
+DEFAULT:
+  Supplies a value when INSERT omits a column. Examples include
+  account_type, timestamps, default categories, and UUID generation.
+
+CHECK:
+  Rejects values that fail a Boolean condition. Examples include valid
+  enum values, non-negative money, progress between 0 and 100, and
+  schedule duration between 15 and 1440 minutes.
+
+ON DELETE:
+  Defines child behavior when the referenced parent is deleted. This
+  schema uses CASCADE for owned data and SET NULL for audit actor links.
+
+INDEX:
+  An additional lookup structure. It improves selected reads but adds
+  storage and write/update work. Indexes are described in the next
+  section.
+
+
+8. TYPES AND DESIGN DECISIONS
+======================================================================
+
+Identifiers:
+  UUIDs avoid exposing sequential account counts and work well across
+  distributed services. The frontend's timestamp/string IDs are not a
+  safe cross-device backend identity.
+
+Money:
+  NUMERIC(12,2) avoids binary floating-point rounding associated with
+  JavaScript Number or database floating types. Java should use
+  BigDecimal. Currency is not currently represented and must be decided.
+
+Dates and times:
+  A goal deadline uses DATE because it is a calendar date. A schedule
+  start uses TIME because the proposed model is weekly/local. There is no
+  time zone or date-specific recurrence field, which is a known limitation.
+  Lifecycle and security events use TIMESTAMPTZ.
+
+Text:
+  Bounded VARCHAR values protect expected fields such as names and
+  categories. TEXT is used where content or hashes do not need a small
+  business limit.
+
+Nullability:
+  NOT NULL communicates required facts and prevents incomplete rows.
+  Nullable fields represent optional profile data, deletion state, token
+  use state, or anonymous audit events.
+
+Boolean:
+  notifications_enabled is a preference, not a delivery system.
+
+Design decisions still open:
+  currency, weekly conversion, time zone, recurrence vocabulary,
+  account deletion policy, scenario snapshots, and goal progress semantics.
+
+
+9. NORMALIZATION
+======================================================================
+
+First Normal Form (1NF):
+  Each table column holds a scalar value and repeating collections become
+  rows. Instead of one user row containing a repeating goals array,
+  life_goals stores one goal per row. Income and expenses likewise become
+  rows.
+
+Second Normal Form (2NF):
+  Non-key values describe the full key. One-to-one profile values depend
+  on user_id. Scenario modification values depend on the scenario and
+  field_name pair, enforced by the unique constraint.
+
+Third Normal Form (3NF):
+  Identity, profile, preferences, goals, schedule, and budget facts are
+  separated so the same full name or capacity is not copied into every
+  child record. Owner relationships use foreign keys rather than repeated
+  owner descriptions.
+
+This design is not perfect or final normalization for every future
+requirement. Categories remain text because there is no category
+management feature. Income and expense tables are intentionally separate
+for clear API and authorization boundaries, although a typed financial
+entry table could be considered later. Scenarios store modifications
+rather than full copies, but the absence of a plan version means live-plan
+semantics still need approval.
+
+
+10. INDEXES AND PERFORMANCE
+======================================================================
+
+The schema defines these indexes:
+
+  idx_life_goals_owner_status
+    Table: life_goals
+    Columns: owner_user_id, status
+    Helps owner-scoped lists filtered by status, such as active goals.
+
+  idx_life_goals_owner_target_date
+    Table: life_goals
+    Columns: owner_user_id, target_date
+    Helps upcoming-deadline queries for one owner.
+
+  idx_schedule_events_owner_day_time
+    Table: schedule_events
+    Columns: owner_user_id, day_of_week, start_time
+    Helps weekly schedule reads and same-owner overlap checks.
+
+  idx_income_entries_owner
+    Table: income_entries
+    Column: owner_user_id
+    Helps retrieve all income rows for a user.
+
+  idx_expense_entries_owner
+    Table: expense_entries
+    Column: owner_user_id
+    Helps retrieve all expense rows for a user.
+
+  idx_what_if_scenarios_owner_updated
+    Table: what_if_scenarios
+    Columns: owner_user_id, updated_at DESC
+    Helps list a user's scenarios from newest update to oldest.
+
+  idx_scenario_modifications_scenario
+    Table: scenario_modifications
+    Column: scenario_id
+    Helps load all modifications for a scenario.
+
+  idx_user_security_questions_user
+    Table: user_security_questions
+    Column: user_id
+    Helps load all three configured questions for an account.
+
+  idx_audit_logs_user_created
+    Table: audit_logs
+    Columns: user_id, created_at DESC
+    Helps retrieve an actor's newest audit events.
+
+Primary keys and unique constraints also create supporting indexes in
+PostgreSQL. Indexing every column is not desirable: each index consumes
+space and makes inserts and updates more expensive. Indexes should follow
+real query patterns and be measured.
+
+
+11. SECURITY AND DATA OWNERSHIP
+======================================================================
+
+The owner columns are necessary but not sufficient. A foreign key proves
+that an owner exists; it does not prove that the current requester is
+that owner. Every controller/service/repository path must derive the
+owner from the authenticated principal.
+
+Passwords:
+  Only password_hash belongs in users. The backend must use Argon2id or
+  BCrypt through Spring Security. It must never accept the browser's
+  plaintext life-simulator-personal-account password as a credential migration,
+  log it, return it, or store it.
+
+Recovery:
+  The selected design identifies the account, returns question prompts
+  without hashes, verifies three answers server-side, creates a
+  short-lived recovery session, and permits a controlled password reset.
+  Rate limiting, generic account responses, answer normalization, and
+  recovery-session invalidation belong to the backend.
+
+Browser storage:
+  localStorage is accessible to same-origin JavaScript and is not a safe
+  credential vault. It is acceptable only for the current demo's
+  disposable planning state, not for real passwords or trusted sessions.
+
+Demo isolation:
+  A future demo identity may be a DEMO users row or an ephemeral signed
+  session. It must not read or write personal rows. The current browser
+  mode marker is mutable and is not authentication.
+
+Other controls:
+  Use HTTPS, secret management, authorization on every child resource,
+  generic recovery responses, rate limiting, audit events, least
+  privilege, backups, and tested deletion behavior. Do not place
+  passwords, answers, hashes, recovery sessions, or secrets in audit
+  metadata JSONB.
+
+
+12. FUTURE JPA AND SPRING BOOT CONNECTION
+======================================================================
+
+The API mapping proposes these Java classes and repositories:
+
+  UserEntity
+    table users
+    key UUID id
+    repository UserRepository extends JpaRepository<UserEntity, UUID>
+    service responsibilities: registration, hashing, authentication,
+    account status and ownership root.
+
+  UserProfileEntity
+    table user_profiles
+    key UUID userId
+    repository UserProfileRepository
+    relationship: @OneToOne with UserEntity and shared @MapsId.
+
+  UserPreferencesEntity
+    table user_preferences
+    key UUID userId
+    repository UserPreferencesRepository
+    relationship: @OneToOne with UserEntity and shared key.
+
+  LifeGoalEntity
+    table life_goals
+    key UUID id, foreign key owner_user_id
+    repository LifeGoalRepository
+    relationship: @ManyToOne(fetch = LAZY) to UserEntity.
+
+  ScheduleEventEntity
+    table schedule_events
+    key UUID id, foreign key owner_user_id
+    repository ScheduleEventRepository
+    relationship: @ManyToOne; LocalTime for start_time and integer
+    minutes for duration.
+
+  IncomeEntryEntity
+    table income_entries
+    key UUID id, foreign key owner_user_id
+    repository IncomeEntryRepository
+    relationship: @ManyToOne; BigDecimal amount.
+
+  ExpenseEntryEntity
+    table expense_entries
+    key UUID id, foreign key owner_user_id
+    repository ExpenseEntryRepository
+    relationship: @ManyToOne; BigDecimal amount.
+
+  WhatIfScenarioEntity
+    table what_if_scenarios
+    key UUID id, foreign key owner_user_id
+    repository WhatIfScenarioRepository
+    relationship: @ManyToOne to UserEntity.
+
+  ScenarioModificationEntity
+    table scenario_modifications
+    key UUID id, foreign key scenario_id
+    repository ScenarioModificationRepository
+    relationship: @ManyToOne to WhatIfScenarioEntity.
+
+  UserSecurityQuestionEntity
+    table user_security_questions
+    key UUID id, foreign key user_id
+    repository UserSecurityQuestionRepository
+    relationship: @ManyToOne to UserEntity; answer_hash is server-only.
+
+  AuditLogEntity
+    table audit_logs
+    key UUID id, nullable foreign key user_id
+    repository AuditLogRepository
+    relationship: optional @ManyToOne; metadata maps to JSON.
+
+Important annotations:
+
+  @Entity
+    Marks a Java class as a persistent JPA entity.
+
+  @Table
+    Selects the PostgreSQL table name and can declare table constraints.
+
+  @Id
+    Marks the entity primary-key field.
+
+  @GeneratedValue
+    Requests generated identifiers. The exact UUID strategy must match
+    the selected Hibernate/database configuration.
+
+  @Column
+    Maps a field to a column and can describe nullability, length, or
+    name. Database constraints remain authoritative.
+
+  @OneToOne
+    Models profile/preferences shared by one user.
+
+  @OneToMany
+    Models a parent collection such as user goals. Child-to-parent
+    ownership should normally be the owning side of the mapping.
+
+  @ManyToOne
+    Models many child rows belonging to one user or scenario.
+
+  @JoinColumn
+    Names the foreign-key column, such as owner_user_id.
+
+  @MapsId
+    Useful for profile/preferences where user_id is both primary key and
+    foreign key.
+
+  @Enumerated
+    Maps a Java enum to a database representation. If used with strings,
+    the values must match the database checks and API normalization.
+
+  @ManyToMany
+    Maps a join table for many-to-many relationships. It is not needed
+    by the actual proposed schema because no many-to-many relationship
+    exists.
+
+Entities should not be returned directly as JSON. DTOs prevent lazy
+loading surprises, circular graphs, accidental password exposure, and
+uncontrolled fields. Services should use transactions for multi-table
+operations such as registration and scenario creation.
+
+
+13. WHAT IS MISSING
+======================================================================
+
+13.1 Confirmed missing components
+---------------------------------
+
+  1. Spring Boot backend and PostgreSQL runtime.
+  2. Authentication and server-side session/token handling.
+  3. Password hashing and safe migration policy.
+  4. Owner/workspace identity for demo and personal plans.
+  5. REST controllers, services, repositories, DTOs, and validation.
+  6. Migration execution and deployment configuration.
+  7. Recovery token issuance, delivery, rate limiting, and consumption.
+  8. Backend account deletion workflow.
+  9. Stable conflict DTO and calculation contract.
+ 10. API contract connecting the static frontend to the backend.
+
+13.2 Decisions requiring approval
+---------------------------------
+
+  1. Demo as a persistent DEMO user or ephemeral session.
+  2. One plan per user or an explicit workspace/plan entity.
+  3. Weekly day numbering, recurrence semantics, and time zone behavior.
+  4. Whether target dates can be null.
+  5. Whether goal progress is manual, milestone-based, or both.
+  6. Currency and weekly-to-monthly conversion.
+  7. Whether budget data remains recurring assumptions or becomes
+     transaction history.
+  8. Whether What If scenarios use live data or immutable snapshots.
+  9. Hard delete, soft delete, or queued account deletion.
+ 10. Email verification and recovery delivery provider.
+ 11. Whether categories become managed reference data.
+ 12. Whether notifications require delivery/event tables.
+ 13. AI provider, data minimization, retention, and authorization.
+
+13.3 Optional future improvements
+---------------------------------
+
+  - goal_milestones
+  - managed categories
+  - schedule exceptions and timezone-aware calendar events
+  - currency and financial period tables
+  - plan versioning for reproducible scenarios
+  - notification deliveries
+  - AI conversation records, only after privacy approval
+  - optimistic locking/version columns
+  - data export and backup workflows
+
+These are not present in the current schema and must not be treated as
+implemented requirements.
+
+
+14. GLOSSARY
+======================================================================
+
+Database:
+  An organized collection of stored data and the rules for using it.
+
+DBMS:
+  Database Management System; software that stores, queries, protects,
+  and manages databases.
+
+Relational database:
+  A DBMS model that represents data in tables connected by keys and
+  constrained relationships.
+
+PostgreSQL:
+  The proposed open-source relational DBMS for Life Simulator.
+
+Table:
+  A named relational collection of rows with defined columns.
+
+Row:
+  One record in a table, such as one goal.
+
+Column:
+  A named attribute of each row, such as title or created_at.
+
+Primary key:
+  A column or column combination that uniquely identifies a row.
+
+Foreign key:
+  A column or column combination that references a key in another table.
+
+Constraint:
+  A database rule that rejects invalid data, including NOT NULL, UNIQUE,
+  CHECK, PRIMARY KEY, and FOREIGN KEY rules.
+
+Index:
+  A lookup structure that can speed selected queries at additional
+  storage and write cost.
+
+Schema:
+  The database structure: tables, columns, relationships, constraints,
+  indexes, and related objects.
+
+Entity:
+  A persistent business object represented by a table and, in JPA, by a
+  Java class.
+
+Relationship:
+  A defined connection between records, usually represented by a foreign
+  key.
+
+Cardinality:
+  The number relationship, such as one-to-one or one-to-many.
+
+Normalization:
+  Organizing data to reduce duplication and update anomalies.
+
+Referential integrity:
+  The rule that references point to existing parent records.
+
+SQL:
+  Structured Query Language used to define and query relational data.
+
+ORM:
+  Object-Relational Mapping; translating between application objects and
+  relational rows.
+
+JPA:
+  Java Persistence API, the Java standard for describing persistence
+  mappings.
+
+Hibernate:
+  A common JPA implementation used to generate and execute SQL.
+
+Repository:
+  An application abstraction responsible for persistence queries.
+
+Transaction:
+  A group of operations committed together or rolled back together.
+
+Migration:
+  A versioned database change script used to create or evolve a schema.
+
+REST API:
+  A web API organized around HTTP resources and methods such as GET,
+  POST, PATCH, and DELETE.
+
+DTO:
+  Data Transfer Object; a controlled request or response shape used at
+  an API boundary.
+
+Referential action:
+  The behavior applied to child rows when a referenced parent changes or
+  is deleted, such as CASCADE or SET NULL.
+
+
+15. FINAL ACCURACY STATEMENT
+======================================================================
+
+Every proposed table in database/schema.sql is covered in this document.
+Every column defined by that schema is explained, including its type,
+nullability, defaults, keys, constraints, and intended behavior.
+Every foreign key and relationship in the schema is explained.
+
+The document distinguishes:
+
+  - active browser data and localStorage;
+  - the proposed but inactive PostgreSQL design;
+  - future Spring Boot behavior;
+  - frontend/demo-only features;
+  - unresolved design decisions.
+
+Known unresolved inconsistencies and limitations:
+
+  1. The frontend stores schedule duration in hours while the schema
+     stores duration_minutes.
+  2. Frontend enum fields are more permissive than SQL checks.
+  3. Frontend loaded goal dates can be absent while target_date is NOT
+     NULL in the proposed schema.
+  4. Frontend weekly-to-monthly conversion uses 4.33, which needs a
+     documented backend policy.
+  5. The frontend has no owner IDs, while backend rows require owners.
+  6. Saved scenarios are proposed but not implemented in the browser.
+  7. Account deletion, reset delivery, currency, time zones, and plan
+     versioning remain open decisions.
+
+No source code, README, existing schema, report, or audit document was
+modified to create this reference.
+
+======================================================================
+END OF DOCUMENT
+======================================================================

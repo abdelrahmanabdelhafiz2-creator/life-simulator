@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Log Kiro File Operations",
+      "trigger": "PostFileSave",
+      "description": "Log all file operations",
+      "action": {
+        "type": "command",
+        "command": "if (-not (Test-Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\")) { New-Item -ItemType Directory -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\" | Out-Null }; Add-Content -Path \"d:\\hackathon\\Life-Simulator\\.kiro\\logs\\file_operations.log\" -Value \"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - File: $($args[0].filePath) - Action: $($args[0].action) - Session: $($args[0].sessionId)\""
+      }
+    }
+  ]
+}

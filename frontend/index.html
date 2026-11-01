@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Life Simulator. Plan your goals, manage your time and budget, and explore alternative life scenarios.">
+    <title>Life Simulator</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand brand-link" id="brand-home" role="button" tabindex="0" aria-label="Go to Overview">
+                <div class="brand-icon">L</div>
+                <div>
+                    <h2>LIFE SIMULATOR</h2>
+                    <span>Life Simulator</span>
+                </div>
+            </div>
+
+            <div class="sidebar-label">WORKSPACE</div>
+
+            <nav class="navigation">
+                <button class="nav-item active" data-page="overview" data-title="Overview">
+                    <span class="nav-icon">◫</span>
+                    Overview
+                </button>
+
+                <button class="nav-item" data-page="life-map" data-title="Life Map">
+                    <span class="nav-icon">⌘</span>
+                    Life Map
+                </button>
+
+                <button class="nav-item" data-page="schedule" data-title="Schedule">
+                    <span class="nav-icon">▦</span>
+                    Schedule
+                </button>
+
+                <button class="nav-item" data-page="budget" data-title="Budget">
+                    <span class="nav-icon">$</span>
+                    Budget
+                </button>
+
+                <button class="nav-item" data-page="conflicts" data-title="Conflict Center">
+                    <span class="nav-icon">⚑</span>
+                    Conflict Center
+                    <span class="nav-count">2</span>
+                </button>
+
+                <button class="nav-item" data-page="what-if" data-title="What If?">
+                    <span class="nav-icon">⇄</span>
+                    What If?
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <button class="nav-item" data-page="settings" data-title="Settings">
+                    <span class="nav-icon">⚙</span>
+                    Settings
+                </button>
+
+                <div class="user-card">
+                    <div class="avatar">U</div>
+                    <div class="user-info">
+                        <strong>Your Workspace</strong>
+                        <span>Personal Plan</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Application -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div class="breadcrumb">
+                    <button class="mobile-menu" id="menu-toggle" aria-label="Toggle menu">☰</button>
+                    <span>Workspace</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <strong id="page-title">Overview</strong>
+                </div>
+
+                <div class="topbar-actions">
+                    <button class="top-avatar" id="profile-menu-toggle" aria-label="Open profile menu" aria-expanded="false">U</button>
+                    <div class="profile-menu" id="profile-menu" hidden>
+                        <button data-account-action="profile">My Profile</button>
+                        <button data-account-action="settings">Account Settings</button>
+                        <button data-account-action="privacy">Privacy</button>
+                        <button data-account-action="logout">Log Out</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-container">
+
+                <!-- Overview -->
+                <section class="page active" id="overview">
+                    <div class="welcome-section">
+                        <div>
+                            <span class="eyebrow">YOUR PERSONAL LIFE PLANNER</span>
+                            <h1>Your life, <span>your possibilities.</span></h1>
+                            <p>Understand your goals, manage your resources, and discover what's possible.</p>
+                        </div>
+                        <button class="primary-button" data-go="what-if">
+                            Explore What If? <span>→</span>
+                        </button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Active Goals</span>
+                                <span class="stat-symbol purple">◎</span>
+                            </div>
+                            <h2>04</h2>
+                            <span class="stat-note">Goals in your life plan</span>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Available Time</span>
+                                <span class="stat-symbol blue">◷</span>
+                            </div>
+                            <h2>15 <small>hrs/week</small></h2>
+                            <span class="stat-note">Time available for your goals</span>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Monthly Savings</span>
+                                <span class="stat-symbol green">$</span>
+                            </div>
+                            <h2>$250</h2>
+                            <span class="stat-note">Planned monthly savings</span>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Active Conflicts</span>
+                                <span class="stat-symbol orange">!</span>
+                            </div>
+                            <h2>02</h2>
+                            <span class="stat-note warning-text">Needs your attention</span>
+                        </article>
+                    </div>
+
+                    <article class="panel overview-metrics">
+                        <div class="panel-header"><div><h3>Plan Snapshot</h3><p>Live totals from your goals, schedule, and budget.</p></div></div>
+                        <div class="snapshot-grid">
+                            <div><span>Committed weekly hours</span><strong id="overview-committed">0 hrs</strong></div>
+                            <div><span>Monthly income</span><strong id="overview-income">$0</strong></div>
+                            <div><span>Monthly expenses</span><strong id="overview-expenses">$0</strong></div>
+                            <div><span>Remaining budget</span><strong id="overview-balance">$0</strong></div>
+                            <div><span>Upcoming deadline</span><strong id="overview-deadline">None</strong></div>
+                        </div>
+                    </article>
+
+                    <div class="dashboard-grid">
+                        <article class="panel goals-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Your Priorities</h3>
+                                    <p>Track the goals that matter to you.</p>
+                                </div>
+                                <button class="text-button" data-go="life-map">View all →</button>
+                            </div>
+
+                            <div class="goal-item">
+                                <div class="goal-icon purple-bg">01</div>
+                                <div class="goal-details">
+                                    <strong>Complete University Studies</strong>
+                                    <span>Education · Target: June 2027</span>
+                                    <div class="progress-track"><div class="progress-fill purple-fill" style="width:65%"></div></div>
+                                </div>
+                                <strong class="progress-label">65%</strong>
+                            </div>
+
+                            <div class="goal-item">
+                                <div class="goal-icon blue-bg">02</div>
+                                <div class="goal-details">
+                                    <strong>Build Software Project</strong>
+                                    <span>Career · Target: March 2027</span>
+                                    <div class="progress-track"><div class="progress-fill blue-fill" style="width:35%"></div></div>
+                                </div>
+                                <strong class="progress-label">35%</strong>
+                            </div>
+
+                            <div class="goal-item">
+                                <div class="goal-icon green-bg">03</div>
+                                <div class="goal-details">
+                                    <strong>Save for a New Laptop</strong>
+                                    <span>Financial · Target: August 2027</span>
+                                    <div class="progress-track"><div class="progress-fill green-fill" style="width:40%"></div></div>
+                                </div>
+                                <strong class="progress-label">40%</strong>
+                            </div>
+
+                            <div class="goal-item">
+                                <div class="goal-icon orange-bg">04</div>
+                                <div class="goal-details">
+                                    <strong>Learn a New Technology</strong>
+                                    <span>Personal Development · Target: May 2027</span>
+                                    <div class="progress-track"><div class="progress-fill orange-fill" style="width:20%"></div></div>
+                                </div>
+                                <strong class="progress-label">20%</strong>
+                            </div>
+                        </article>
+
+                        <article class="panel conflicts-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Attention Required</h3>
+                                    <p>Issues affecting your current plan.</p>
+                                </div>
+                                <span class="status-badge danger">2 Issues</span>
+                            </div>
+
+                            <div class="conflict-item">
+                                <span class="conflict-indicator"></span>
+                                <div>
+                                    <strong>Weekly Time Deficit</strong>
+                                    <p>Your goals require 11 hours, but only 10 are available.</p>
+                                    <button class="text-button" data-go="conflicts">Review conflict →</button>
+                                </div>
+                            </div>
+
+                            <div class="conflict-item">
+                                <span class="conflict-indicator financial"></span>
+                                <div>
+                                    <strong>Budget Constraint</strong>
+                                    <p>Your planned purchases exceed your available savings.</p>
+                                    <button class="text-button" data-go="conflicts">Review conflict →</button>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <article class="panel assistant-banner">
+                        <div class="assistant-symbol">✦</div>
+                        <div class="assistant-content">
+                            <h3>Think through your next move.</h3>
+                            <p>Ask Life Simulator about your goals, schedule, budget, or alternative scenarios.</p>
+                        </div>
+                        <button class="primary-button" id="open-assistant">Ask Life Simulator →</button>
+                    </article>
+                </section>
+
+                <!-- Life Map -->
+                <section class="page" id="life-map">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">YOUR GOALS & DEPENDENCIES</span>
+                            <h1>Life Map</h1>
+                            <p>See your goals and understand how they connect.</p>
+                        </div>
+                        <button class="primary-button" id="add-goal">+ Add Goal</button>
+                    </div>
+
+                    <div class="stats-grid compact-stats">
+                        <article class="stat-card"><span>Total Goals</span><h2>04</h2></article>
+                        <article class="stat-card"><span>In Progress</span><h2>03</h2></article>
+                        <article class="stat-card"><span>Completed</span><h2>00</h2></article>
+                        <article class="stat-card"><span>On Hold</span><h2>01</h2></article>
+                    </div>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Your Goal Roadmap</h3>
+                                <p>A visual overview of your current priorities.</p>
+                            </div>
+                            <span class="status-badge neutral">Illustrative Data</span>
+                        </div>
+
+                        <div class="roadmap">
+                            <div class="roadmap-node">
+                                <div class="roadmap-dot purple-dot"></div>
+                                <div class="roadmap-card">
+                                    <span class="eyebrow">EDUCATION</span>
+                                    <h3>Complete University Studies</h3>
+                                    <p>Target: June 2027 · 65% progress</p>
+                                </div>
+                            </div>
+                            <div class="roadmap-line"></div>
+                            <div class="roadmap-node">
+                                <div class="roadmap-dot blue-dot"></div>
+                                <div class="roadmap-card">
+                                    <span class="eyebrow">CAREER</span>
+                                    <h3>Build Software Project</h3>
+                                    <p>Target: March 2027 · 35% progress</p>
+                                </div>
+                            </div>
+                            <div class="roadmap-line"></div>
+                            <div class="roadmap-node">
+                                <div class="roadmap-dot green-dot"></div>
+                                <div class="roadmap-card">
+                                    <span class="eyebrow">FINANCIAL</span>
+                                    <h3>Save for a New Laptop</h3>
+                                    <p>Target: August 2027 · 40% progress</p>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>All Goals</h3>
+                                <p>Your current goal inventory.</p>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr><th>Goal</th><th>Category</th><th>Target Date</th><th>Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Complete University Studies</td><td>Education</td><td>June 2027</td><td><span class="status-badge success">On Track</span></td></tr>
+                                    <tr><td>Build Software Project</td><td>Career</td><td>March 2027</td><td><span class="status-badge warning">In Progress</span></td></tr>
+                                    <tr><td>Save for a New Laptop</td><td>Financial</td><td>August 2027</td><td><span class="status-badge neutral">Planning</span></td></tr>
+                                    <tr><td>Learn a New Technology</td><td>Personal</td><td>May 2027</td><td><span class="status-badge warning">In Progress</span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Schedule -->
+                <section class="page" id="schedule">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">TIME & COMMITMENTS</span>
+                            <h1>My Schedule</h1>
+                            <p>Understand where your time goes and what remains available.</p>
+                        </div>
+                        <button class="primary-button" id="add-commitment">+ Add Commitment</button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <article class="stat-card"><span>Weekly Capacity</span><h2>40 <small>hrs</small></h2></article>
+                        <article class="stat-card"><span>Committed Time</span><h2>25 <small>hrs</small></h2></article>
+                        <article class="stat-card"><span>Available Time</span><h2>15 <small>hrs</small></h2></article>
+                        <article class="stat-card"><span>Goal Requirements</span><h2>16 <small>hrs</small></h2></article>
+                    </div>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Weekly Time Allocation</h3>
+                                <p>Illustrative distribution of your weekly hours.</p>
+                            </div>
+                        </div>
+                        <div class="allocation-list">
+                            <div class="allocation-row"><span>University & Study</span><strong>15 hrs</strong><div class="allocation-track"><div style="width:37.5%;background:#8170dc"></div></div></div>
+                            <div class="allocation-row"><span>Work & Projects</span><strong>6 hrs</strong><div class="allocation-track"><div style="width:15%;background:#5797db"></div></div></div>
+                            <div class="allocation-row"><span>Personal Commitments</span><strong>4 hrs</strong><div class="allocation-track"><div style="width:10%;background:#38a98b"></div></div></div>
+                            <div class="allocation-row"><span>Available for Goals</span><strong>15 hrs</strong><div class="allocation-track"><div style="width:37.5%;background:#e5a34c"></div></div></div>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div><h3>Commitments</h3><p>Your fixed and flexible weekly activities.</p></div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>                                <tr><th>Activity</th><th>Type</th><th>Weekly Hours</th><th>Recurrence</th><th>Flexibility</th></tr></thead>
+                                <tbody>
+                                    <tr><td>University Classes</td><td>Education</td><td>12</td><td>Fixed</td></tr>
+                                    <tr><td>Self Study</td><td>Education</td><td>3</td><td>Flexible</td></tr>
+                                    <tr><td>Personal Projects</td><td>Career</td><td>6</td><td>Flexible</td></tr>
+                                    <tr><td>Family Commitments</td><td>Personal</td><td>4</td><td>Fixed</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Budget -->
+                <section class="page" id="budget">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">FINANCIAL PLANNING</span>
+                            <h1>My Budget</h1>
+                            <p>Understand your income, expenses, and financial goals.</p>
+                        </div>
+                        <div class="button-group">
+                            <button class="secondary-button" id="add-income">+ Add Income</button>
+                            <button class="primary-button" id="add-expense">+ Add Expense</button>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <article class="stat-card"><span>Monthly Income</span><h2>$800</h2></article>
+                        <article class="stat-card"><span>Monthly Expenses</span><h2>$450</h2></article>
+                        <article class="stat-card"><span>Monthly Savings</span><h2>$250</h2></article>
+                        <article class="stat-card"><span>Available Balance</span><h2>$100</h2></article>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <article class="panel">
+                            <div class="panel-header"><div><h3>Monthly Overview</h3><p>Illustrative financial breakdown.</p></div></div>
+                            <div class="budget-breakdown">
+                                <div class="budget-number">$800</div>
+                                <span>Total Monthly Income</span>
+                                <div class="budget-bar">
+                                    <div class="budget-expenses"></div>
+                                    <div class="budget-savings"></div>
+                                    <div class="budget-remaining"></div>
+                                </div>
+                                <div class="legend"><span><i class="legend-dot expense-dot"></i>Expenses $450</span><span><i class="legend-dot savings-dot"></i>Savings $250</span><span><i class="legend-dot remaining-dot"></i>Remaining $100</span></div>
+                            </div>
+                        </article>
+
+                        <article class="panel">
+                            <div class="panel-header"><div><h3>Financial Goals</h3><p>Track your saving targets.</p></div></div>
+                            <div class="financial-goal">
+                                <div><strong>New Laptop</strong><span>$400 / $1,000</span></div>
+                                <div class="progress-track"><div class="progress-fill green-fill" style="width:40%"></div></div>
+                            </div>
+                            <div class="financial-goal">
+                                <div><strong>Emergency Fund</strong><span>$200 / $600</span></div>
+                                <div class="progress-track"><div class="progress-fill blue-fill" style="width:33%"></div></div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Conflict Center -->
+                <section class="page" id="conflicts">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">PLAN DIAGNOSTICS</span>
+                            <h1>Conflict Center</h1>
+                            <p>Identify constraints that may prevent your goals from being achieved.</p>
+                        </div>
+                        <span class="status-badge danger">2 Active Issues</span>
+                    </div>
+
+                    <article class="panel conflict-detail">
+                        <div class="panel-header">
+                            <div><h3>Weekly Time Conflict</h3><p>Two goals exceed the available weekly capacity.</p></div>
+                            <span class="status-badge danger">Time Deficit</span>
+                        </div>
+                        <div class="conflict-metrics">
+                            <div><span>Available Time</span><strong>10 hrs</strong></div>
+                            <div><span>Required Time</span><strong>11 hrs</strong></div>
+                            <div class="deficit-metric"><span>Weekly Deficit</span><strong>1 hr</strong></div>
+                        </div>
+                        <div class="explanation">
+                            <strong>Why is this happening?</strong>
+                            <p>Your selected goals require more time than your current weekly capacity. You need to adjust your available time, goal allocation, or target dates.</p>
+                        </div>
+                        <button class="primary-button" data-go="what-if">Explore Solutions →</button>
+                    </article>
+
+                    <article class="panel conflict-detail">
+                        <div class="panel-header">
+                            <div><h3>Budget Constraint</h3><p>Your current financial goals exceed your available saving capacity.</p></div>
+                            <span class="status-badge warning">Budget Warning</span>
+                        </div>
+                        <div class="explanation">
+                            <strong>Why is this happening?</strong>
+                            <p>The total amount required by your selected financial goals is higher than the amount currently available for saving.</p>
+                        </div>
+                        <button class="primary-button" data-go="budget">Review Budget →</button>
+                    </article>
+                </section>
+
+                <!-- What If -->
+                <section class="page" id="what-if">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">SCENARIO SIMULATION</span>
+                            <h1>What If?</h1>
+                            <p>Explore alternative decisions and understand their impact on your life plan.</p>
+                        </div>
+                        <span class="status-badge neutral">Demo Simulation</span>
+                    </div>
+
+                    <div class="simulation-grid">
+                        <article class="panel scenario-controls">
+                            <h3>Change Your Assumptions</h3>
+                            <p>Adjust assumptions without changing your original plan.</p>
+                            <label for="hours-input">Available weekly hours</label>
+                            <div class="slider-value"><strong id="hours-value">10</strong><span>hours / week</span></div>
+                            <input type="range" min="5" max="25" value="10" id="hours-input">
+                            <div class="slider-labels"><span>5 hours</span><span>25 hours</span></div>
+                            <label for="scenario-income">Monthly income</label>
+                            <input class="scenario-input" id="scenario-income" type="number" min="0">
+                            <label for="scenario-expenses">Monthly expenses</label>
+                            <input class="scenario-input" id="scenario-expenses" type="number" min="0">
+                            <label for="scenario-goal-hours">Required goal hours</label>
+                            <input class="scenario-input" id="scenario-goal-hours" type="number" min="0">
+                            <div class="button-group"><button class="primary-button" id="run-simulation">Run Simulation →</button><button class="secondary-button" id="reset-simulation">Reset</button></div>
+                        </article>
+
+                        <article class="panel scenario-results">
+                            <h3>Simulation Results</h3>
+                            <p>Compare your current plan with the alternative.</p>
+                            <div class="comparison">
+                                <div><span>Current Plan</span><strong id="current-hours">10 hrs</strong><small>Available time</small></div>
+                                <div><span>New Scenario</span><strong id="scenario-hours">10 hrs</strong><small>Available time</small></div>
+                            </div>
+                            <div class="scenario-comparison" id="scenario-comparison"></div>
+                            <div class="result-status" id="simulation-status">
+                                <span class="status-badge danger">Time Conflict</span>
+                                <p>Your current plan has a weekly deficit of 1 hour.</p>
+                            </div>
+                            <div class="simulation-note">This is a simplified demonstration. The full planning engine will calculate all goal, schedule, and budget effects.</div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Settings -->
+                <section class="page" id="settings">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">YOUR PREFERENCES</span>
+                            <h1>Settings</h1>
+                            <p>Manage your workspace preferences and personal information.</p>
+                        </div>
+                    </div>
+                    <article class="panel">
+                        <h3>General Preferences</h3>
+                        <p>Personal Plan · Demo Workspace</p>
+                        <div class="setting-row"><div><strong>Appearance</strong><span>Choose how Life Simulator looks</span></div><select id="theme-setting" class="setting-control"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+                        <div class="setting-row"><div><strong>Language</strong><span>Application display language</span></div><select id="language-setting" class="setting-control"><option value="English">English</option><option value="Spanish">Spanish</option><option value="French">French</option></select></div>
+                        <div class="setting-row"><div><strong>Notifications</strong><span>Show planning reminders and updates</span></div><label class="toggle-control"><input type="checkbox" id="notifications-setting"><span class="toggle-slider"></span></label></div>
+                        <div class="setting-row"><div><strong>Privacy & Data</strong><span>Manage your local planning data</span></div><button class="secondary-button" data-account-action="privacy">Review privacy</button></div>
+                        <div class="setting-row"><div><strong>Account Preferences</strong><span>Update your profile information</span></div><button class="secondary-button" data-account-action="profile">View profile</button></div>
+                        <div class="setting-row"><div><strong>Password management</strong><span>Change your Personal Account password through the future backend.</span></div><button class="secondary-button" id="open-change-password">Manage password</button></div>
+                        <div class="setting-row"><div><strong>Security questions</strong><span>Configure exactly three different questions for account recovery.</span></div><button class="secondary-button" id="open-security-questions">Configure questions</button></div>
+                        <div class="setting-row"><div><strong>Password recovery</strong><span>Security-question recovery is unavailable until the backend is connected.</span></div><button class="secondary-button" id="open-recovery">Start recovery</button></div>
+                        <div class="setting-row"><div><strong>Delete Account</strong><span>Demo mode clears demo data only. Real account deletion requires backend integration.</span></div><button class="secondary-button danger-button" id="delete-account">Delete account</button></div>
+                        <div class="setting-row"><div><strong>Reset Demo Data</strong><span>Restore the original sample plan</span></div><button class="secondary-button" data-reset-demo>Reset data</button></div>
+                    </article>
+                </section>
+
+                <!-- Profile -->
+                <section class="page" id="profile">
+                    <div class="page-heading">
+                        <div>
+                            <span class="eyebrow">ACCOUNT PREFERENCES</span>
+                            <h1>My Profile</h1>
+                            <p>Review your personal Life Simulator workspace details.</p>
+                        </div>
+                    </div>
+                    <article class="panel profile-card">
+                        <div class="profile-summary"><div class="profile-large-avatar">U</div><div><h3 id="profile-name">Your Workspace</h3><p id="profile-email">demo@lifesimulator.local</p></div></div>
+                        <div class="setting-row"><div><strong>Full Name</strong><span id="profile-full-name">Your Workspace</span></div></div>
+                        <div class="setting-row"><div><strong>Email</strong><span id="profile-email-detail">demo@lifesimulator.local</span></div></div>
+                        <div class="setting-row"><div><strong>Account Type</strong><span id="profile-account-type">Personal Plan</span></div></div>
+                        <div class="setting-row"><div><strong>Account Status</strong><span>Frontend demo account</span></div></div>
+                        <div class="setting-row"><div><strong>Profile Preferences</strong><span>Manage appearance, language, and notifications in Settings.</span></div><button class="secondary-button" data-go="settings">Open Settings</button></div>
+                    </article>
+                </section>
+            </div>
+
+        </main>
+    </div>
+
+    <section class="entry-screen" id="entry-screen" hidden>
+        <div class="entry-card">
+            <div class="brand-icon">L</div>
+            <div class="gateway-view active" id="gateway-welcome">
+                <span class="eyebrow">LIFE SIMULATOR · LIFE SIMULATOR</span>
+                <h1>Welcome back to <span>your possibilities.</span></h1>
+                <p>This frontend demo helps you connect goals, time, and money in one personal plan.</p>
+                <div class="gateway-actions">
+                    <button class="primary-button full-button" data-auth-view="signin">Sign In</button>
+                    <button class="secondary-button full-button" data-auth-view="signup">Create Account</button>
+                    <button class="text-button" id="demo-login">Enter Demo Workspace</button>
+                </div>
+                <small>Demo access requires no registration. Personal authentication is frontend-only.</small>
+            </div>
+
+            <div class="gateway-view" id="gateway-signin">
+                <span class="eyebrow">PERSONAL ACCOUNT</span>
+                <h1>Sign in to <span>Life Simulator.</span></h1>
+                <form id="signin-form" class="gateway-form" novalidate>
+                    <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+                    <label>Password<div class="password-field"><input name="password" id="signin-password" type="password" required minlength="6"><button type="button" data-toggle-password="signin-password">Show</button></div></label>
+                    <label class="checkbox-row"><input name="remember" type="checkbox"> Remember me</label>
+                    <p class="form-message" id="signin-message" role="alert"></p>
+                    <button class="primary-button full-button">Sign In</button>
+                </form>
+                <button class="text-button gateway-link" data-auth-view="forgot">Forgot password?</button>
+                <p class="gateway-switch">New to Life Simulator? <button class="text-button" data-auth-view="signup">Create an account</button></p>
+                <button class="text-button" data-auth-view="welcome">← Back to welcome</button>
+            </div>
+
+            <div class="gateway-view" id="gateway-signup">
+                <span class="eyebrow">CREATE YOUR ACCOUNT</span>
+                <h1>Build your <span>Life Simulator.</span></h1>
+                <form id="signup-form" class="gateway-form" novalidate>
+                    <label>Full name<input name="name" autocomplete="name" required></label>
+                    <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+                    <label>Password<div class="password-field"><input name="password" id="signup-password" type="password" required minlength="6"><button type="button" data-toggle-password="signup-password">Show</button></div></label>
+                    <label>Confirm password<div class="password-field"><input name="confirm" id="signup-confirm" type="password" required minlength="6"><button type="button" data-toggle-password="signup-confirm">Show</button></div></label>
+                    <p class="form-message" id="signup-message" role="alert"></p>
+                    <button class="primary-button full-button">Create Account</button>
+                </form>
+                <p class="gateway-switch">Already have an account? <button class="text-button" data-auth-view="signin">Sign in</button></p>
+                <button class="text-button" data-auth-view="welcome">← Back to welcome</button>
+            </div>
+
+            <div class="gateway-view" id="gateway-forgot">
+                <span class="eyebrow">ACCOUNT RECOVERY</span>
+                <h1>Recover your <span>account.</span></h1>
+                <p>Personal Account recovery will verify three security-question answers through the future backend. Demo mode cannot recover a real password.</p>
+                <form id="forgot-form" class="gateway-form" novalidate>
+                    <label>Account email<input name="email" type="email" required></label>
+                    <p class="form-message" id="forgot-message" role="alert"></p>
+                    <button class="primary-button full-button">Load security questions</button>
+                </form>
+                <form id="recovery-questions-form" class="gateway-form" hidden novalidate>
+                    <p class="demo-note">The backend will return the configured questions. Answers are sent only to the backend and are never stored in this browser.</p>
+                    <label>Question 1<select name="question1" id="recovery-question-1" required><option value="">Backend questions unavailable</option></select></label>
+                    <input name="answer1" type="password" placeholder="Answer 1" autocomplete="off" required disabled>
+                    <label>Question 2<select name="question2" id="recovery-question-2" required><option value="">Backend questions unavailable</option></select></label>
+                    <input name="answer2" type="password" placeholder="Answer 2" autocomplete="off" required disabled>
+                    <label>Question 3<select name="question3" id="recovery-question-3" required><option value="">Backend questions unavailable</option></select></label>
+                    <input name="answer3" type="password" placeholder="Answer 3" autocomplete="off" required disabled>
+                    <p class="form-message" id="recovery-questions-message" role="alert"></p>
+                    <button class="primary-button full-button" disabled>Verify answers</button>
+                </form>
+                <button class="text-button" data-auth-view="signin">← Back to sign in</button>
+            </div>
+
+            <div class="gateway-view" id="gateway-reset">
+                <span class="eyebrow">RESET PASSWORD</span>
+                <h1>Set a new <span>password.</span></h1>
+                <p class="demo-note">A short-lived recovery session from the backend is required. This demo cannot reset a real password.</p>
+                <form id="reset-form" class="gateway-form" novalidate>
+                    <label>Recovery session<input name="recoverySession" placeholder="Backend-issued session" required></label>
+                    <label>New password<div class="password-field"><input name="password" id="reset-password" type="password" minlength="6" required><button type="button" data-toggle-password="reset-password">Show</button></div></label>
+                    <label>Confirm password<input name="confirm" type="password" minlength="6" required></label>
+                    <p class="form-message" id="reset-message" role="alert"></p>
+                    <button class="primary-button full-button">Reset password</button>
+                </form>
+                <button class="text-button" data-auth-view="signin">← Back to sign in</button>
+            </div>
+
+            <div class="gateway-view" id="gateway-onboarding">
+                <span class="eyebrow">INITIAL PLAN SETUP</span>
+                <h1>Shape your <span>first plan.</span></h1>
+                <div class="onboarding-progress"><span id="onboarding-step-label">Step 1 of 5</span><div><i id="onboarding-progress-bar"></i></div></div>
+                <form id="onboarding-form" class="gateway-form" novalidate>
+                    <div class="onboarding-step active" data-step="1"><h3>Basic Information</h3><label>Full name<input name="name" required></label><label>Preferred planning focus <span class="optional">(optional)</span><input name="preference"></label></div>
+                    <div class="onboarding-step" data-step="2"><h3>Life Goals</h3><label>Goal title<input name="goalTitle" required></label><label>Category<input name="goalCategory" required></label><label>Priority<select name="goalPriority"><option>High</option><option>Medium</option><option>Low</option></select></label><label>Target date<input name="goalDate" type="date" required></label><label>Required weekly hours<input name="goalHours" type="number" min="0" required></label><label>Estimated budget <span class="optional">(optional)</span><input name="goalBudget" type="number" min="0"></label></div>
+                    <div class="onboarding-step" data-step="3"><h3>Weekly Schedule</h3><label>Work hours<input name="workHours" type="number" min="0" required></label><label>Study hours<input name="studyHours" type="number" min="0" required></label><label>Family commitments<input name="familyHours" type="number" min="0" required></label><label>Other recurring commitments <span class="optional">(optional)</span><input name="otherHours" type="number" min="0"></label><label>Available weekly hours<input name="availableHours" type="number" min="0" required></label></div>
+                    <div class="onboarding-step" data-step="4"><h3>Financial Information</h3><label>Monthly income<input name="monthlyIncome" type="number" min="0" required></label><label>Recurring expenses<input name="monthlyExpenses" type="number" min="0" required></label><label>Savings target<input name="savingsTarget" type="number" min="0" required></label><label>Financial goal <span class="optional">(optional)</span><input name="financialGoal"></label></div>
+                    <div class="onboarding-step" data-step="5"><h3>Review & Confirm</h3><p class="review-copy" id="onboarding-review"></p><label class="checkbox-row"><input name="confirm" type="checkbox" required> I confirm these details and want to create my initial plan.</label></div>
+                    <p class="form-message" id="onboarding-message" role="alert"></p>
+                    <div class="onboarding-actions"><button type="button" class="secondary-button" id="onboarding-back">Back</button><button type="button" class="primary-button" id="onboarding-next">Next</button></div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Assistant Panel -->
+    <div class="assistant-overlay" id="assistant-overlay"></div>
+
+    <aside class="assistant-panel" id="assistant-panel">
+        <div class="assistant-header">
+            <div>
+                <span class="assistant-online">● AVAILABLE</span>
+                <h3>Life Simulator Assistant</h3>
+                <p>Your planning companion</p>
+            </div>
+            <button class="icon-button" id="close-assistant" aria-label="Close assistant">✕</button>
+        </div>
+
+        <div class="assistant-messages" id="assistant-messages">
+            <div class="assistant-message">
+                <div class="assistant-message-icon">B</div>
+                <div class="message-bubble">
+                    Hello! I'm your Life Simulator assistant. I can help you understand your goals, organize your schedule, and explore alternative scenarios.
+                    <br><br>
+                    What would you like to work on?
+                </div>
+            </div>
+        </div>
+
+        <form class="assistant-input-area" id="assistant-form">
+            <input type="text" id="assistant-input" placeholder="Ask Life Simulator anything..." autocomplete="off">
+            <button type="submit" aria-label="Send message">↑</button>
+        </form>
+        <p class="assistant-disclaimer">Demo assistant interface · AI integration will be added later.</p>
+    </aside>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
