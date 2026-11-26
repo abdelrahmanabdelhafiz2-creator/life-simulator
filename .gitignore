@@ -8,17 +8,17 @@ backend/effective-pom*
 .idea/
 .vscode/
 
-# Maven wrapper configuration
-# DO NOT ignore: .mvn/wrapper/maven-wrapper.jar
-# The wrapper jar is committed and should be tracked.
+# Maven wrapper: the "only-script" wrapper type is used (backend/.mvn/wrapper/maven-wrapper.properties),
+# so no maven-wrapper.jar is needed or tracked.
 
 # Generated documentation
 *.adoc
 target/generated-docs/
 
-# Environment files with secrets
+# Environment files with secrets (the .env.example template is tracked on purpose)
 .env
 .env.*
+!.env.example
 *.env
 local.env
 secrets.*
@@ -34,12 +34,24 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# Frontend build output
+dist/
+frontend/dist/
+
+# Backups
+*.backup
+*.bak
+*.bak*
+
 # Database files (local development)
 *.sqlite
 *.db
 *.sqlite3
+# PostgreSQL dumps (DATABASE_SETUP.md and docs/OPERATIONS.md suggest pg_dump ... > backup.dump); they can hold real data
+*.dump
 
 # Local credentials and secrets
+.local-secret.key
 *.key
 *.pem
 private.key

@@ -125,7 +125,12 @@ class FullStackDomainIntegrationTests {
 
 	private MockHttpSession registerAndLogin(String email) throws Exception {
 		String body = """
-				{"fullName":"Integration User","email":"%s","password":"%s"}
+				{"fullName":"Integration User","email":"%s","password":"%s",
+				 "securityQuestions":[
+					{"questionId":"first_school","answer":"Oak Elementary"},
+					{"questionId":"first_pet","answer":"Barnaby"},
+					{"questionId":"childhood_city","answer":"Seattle"}
+				 ]}
 				""".formatted(email, PASSWORD);
 		mockMvc.perform(post("/api/v1/auth/register").with(csrf()).contentType("application/json").content(body))
 				.andExpect(status().isCreated());

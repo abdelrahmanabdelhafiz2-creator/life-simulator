@@ -43,6 +43,10 @@ public class UserPreferences {
 	@Column(name = "savings_target", nullable = false, precision = 12, scale = 2)
 	private BigDecimal savingsTarget;
 
+	/** ISO 4217 code of the account's amounts; null when the user has not chosen one. A label only, never a conversion. */
+	@Column(name = "currency_code", length = 3)
+	private String currencyCode;
+
 	@UpdateTimestamp
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
@@ -110,6 +114,14 @@ public class UserPreferences {
 
 	public void setSavingsTarget(BigDecimal savingsTarget) {
 		this.savingsTarget = savingsTarget;
+	}
+
+	public String getCurrencyCode() {
+		return currencyCode;
+	}
+
+	public void setCurrencyCode(String currencyCode) {
+		this.currencyCode = currencyCode;
 	}
 
 	public Instant getUpdatedAt() {

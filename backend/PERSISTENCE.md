@@ -1,52 +1,33 @@
 # JPA Persistence
 
-The PostgreSQL schema in `../database/schema.sql` is the authoritative
-contract. Hibernate runs with `ddl-auto: validate`; it does not create,
-update, or delete schema objects.
+The PostgreSQL schema in `../database/schema.sql` is the authoritative contract. Hibernate runs with `ddl-auto: validate`: it does not create, update or delete schema objects, and a missing table or column stops the application at start-up.
 
 ## Entities and relationships
 
-The `entity` package maps all eleven tables. `UserProfile` and
-`UserPreferences` use shared primary keys with `@MapsId`. User-owned records
-use lazy, unidirectional `ManyToOne` associations to `User`. Scenario
-modifications reference `WhatIfScenario`, and `AuditLog.user` is nullable to
-preserve the schema's `ON DELETE SET NULL` behavior. No broad cascades or
-orphan removal are configured.
+The `entity` package maps all **15** tables (one entity each): `User`, `UserProfile`, `UserPreferences`, `UserSecurityQuestion`, `PasswordResetToken`, `RecoveryRateLimit`, `LifeGoal`, `GoalMilestone`, `GoalDependency`, `ScheduleEvent`, `IncomeEntry`, `ExpenseEntry`, `WhatIfScenario`, `ScenarioModification`, `AuditLog`.
 
-The `repository` package contains one `JpaRepository` per table and only
-schema-supported lookup methods, including owner-scoped queries.
+* `UserProfile` and `UserPreferences` use shared primary keys with `@MapsId`.
+* User-owned records use lazy, unidirectional `ManyToOne` associations to `User`; `ScenarioModification` references `WhatIfScenario`; `GoalMilestone` and `GoalDependency` reference `LifeGoal`.
+* `AuditLog.user` is nullable, matching `ON DELETE SET NULL`, so audit history survives account deletion without personal data.
+* `WhatIfScenario.modifications` is an inverse (`mappedBy`) collection with **no cascade and no orphan removal**; deletion of children relies on the database `ON DELETE CASCADE`. Consequently a scenario must be deleted **without** loading its children (`WhatIfScenarioService.delete` loads it through the locking query, which has no fetch join). Loading the children first made Hibernate fail at flush with `TransientPropertyValueException` (a 500) before this was fixed.
+* There is no `@Version`; concurrent writers are serialized with pessimistic locks (`findByIdForUpdate`-style queries on users, goals, scenarios and recovery rate-limit rows).
 
-## Application API status
+Repositories: one Spring Data interface per table, with owner-scoped finders and a few locking / fetch-join queries.
 
-The backend includes session-based Spring Security authentication and `/api/v1`
-endpoints for registration, login, logout, the authenticated user's
-profile/preferences, and ownership-scoped life-goal CRUD. The session cookie is
-HTTP-only and is sent by the frontend API client using `credentials: include`;
-access tokens are not stored in browser storage.
+## Transactions
 
-Schedule, financial entries, dashboard/conflict calculations, scenario
-calculation, password recovery, and security-question recovery remain deferred
-until their service and endpoint contracts are implemented. The frontend's
-existing demo state remains available and is not silently discarded.
+Services carry the transactions (`@Transactional`, `readOnly = true` for reads); controllers do not. Open-in-view is off, so a controller may only read data a service already loaded (for example, scenario responses are built from a collection the service initialised explicitly).
 
 ## PostgreSQL-specific mappings
 
-`audit_logs.metadata` uses Jackson `JsonNode` with
-`@JdbcTypeCode(SqlTypes.JSON)` and an explicit `jsonb` column definition.
-`audit_logs.ip_address` uses `InetAddress` with
-`@JdbcTypeCode(SqlTypes.INET)`. Numeric columns use `BigDecimal`, UUIDs use
-`UUID`, `timestamptz` uses `Instant`, `date` uses `LocalDate`, and `time` uses
-`LocalTime`.
+`audit_logs.metadata` uses Jackson `JsonNode` with `@JdbcTypeCode(SqlTypes.JSON)` and a `jsonb` column definition; `audit_logs.ip_address` uses `InetAddress` with `SqlTypes.INET`. Numeric columns use `BigDecimal`, UUIDs use `UUID`, `timestamptz` uses `Instant`, `date` uses `LocalDate`, `time` uses `LocalTime`.
+
+Three text columns (`life_goals.description`, `users.password_hash`, `user_security_questions.answer_hash`) are `text` in the database but carry no `columnDefinition` in the entity (Hibernate infers `varchar(255)`). `validate` compares column types, not lengths, so start-up passes and nothing is truncated; the annotation would only matter if schema generation were ever enabled.
+
+## Application API
+
+The complete endpoint list is in [../docs/API_CONTRACTS.md](../docs/API_CONTRACTS.md); module and data-flow descriptions are in [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) and [../docs/DATA_FLOW.md](../docs/DATA_FLOW.md).
 
 ## Testing
 
-Run the PostgreSQL-backed tests from `backend`:
-
-```powershell
-.\mvnw.cmd test
-```
-
-The test process must have the existing `LIFESIMULATOR_DB_URL`,
-`LIFESIMULATOR_DB_USERNAME`, and `LIFESIMULATOR_DB_PASSWORD` environment
-variables available. Tests use transactions and rollback to isolate records;
-they do not create or modify the schema.
+The database-backed tests run against a dedicated `*_test` database, never the application database, and clean up through the public API. See [../docs/TESTING.md](../docs/TESTING.md). Hibernate validation of all 15 entities against a database built from `schema.sql` is exercised by `LifeSimulatorApplicationTests` on every full run.

@@ -2,17 +2,21 @@
 
 This dictionary is authoritative for the columns in [schema.sql](./schema.sql). `numeric(12,2)` values are monetary amounts unless noted otherwise. UUID examples are synthetic.
 
+> **Out of date (2026-11-20):** `schema.sql` now has 32 tables. The 17 added after the original 15 (migrations `005_agent_platform.sql`, `006_decision_inputs.sql` and `008_agent_lifecycle.sql`) are not in this dictionary; their columns and constraints are in `schema.sql`, and the decision input tables are explained in [../docs/DECISION_INPUT.md](../docs/DECISION_INPUT.md).
+>
+> **Coverage (2026-11-08):** of the 32 tables now in `schema.sql`, the sections below cover only the original 11. The next four, which brought the total to 15 by 2026-11-08, are documented in [ER_DIAGRAM.md](./ER_DIAGRAM.md) and `schema.sql`: `password_reset_tokens`, `recovery_rate_limits`, `goal_milestones`, `goal_dependencies`. Also added since: `schedule_events.event_date|priority|status` and `income_entries|expense_entries.entry_date`. Passwords and security-question answers are hashed with **BCrypt** (not Argon2id). `users.deleted_at` exists but is never written; account deletion is a hard delete with `ON DELETE CASCADE`.
+
 ## `users`
 
 | Column | Type | Null | Meaning and validation | Example |
 |---|---|---:|---|---|
 | `id` | uuid | No | Server-generated owner identity; primary key. | `00000000-0000-0000-0000-000000000001` |
 | `email` | varchar(320) | No | Lowercase unique login identifier. | `amina@example.test` |
-| `password_hash` | text | Yes | Argon2id/BCrypt hash; required for PERSONAL, absent for DEMO. | `$argon2id$...` |
+| `password_hash` | text | Yes | BCrypt hash; required for PERSONAL, absent for DEMO. | `$2a$10$...` |
 | `account_type` | varchar(16) | No | `PERSONAL` or `DEMO`. | `PERSONAL` |
 | `created_at` | timestamptz | No | Creation time. | `2026-10-30T19:50:00Z` |
 | `updated_at` | timestamptz | No | Last identity change. | `2026-10-30T19:50:00Z` |
-| `deleted_at` | timestamptz | Yes | Optional soft-delete marker; policy unresolved. | `NULL` |
+| `deleted_at` | timestamptz | Yes | Unused: nothing writes it. Account deletion is a hard delete (cascade). | `NULL` |
 
 ## `user_profiles`
 

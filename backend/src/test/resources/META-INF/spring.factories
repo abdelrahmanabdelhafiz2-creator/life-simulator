@@ -1,0 +1,4 @@
+# Test-classpath only. These make every Spring test use a *_test database and refuse anything else.
+org.springframework.boot.EnvironmentPostProcessor=com.novaris.lifesimulator.testsupport.TestDatabaseEnvironmentPostProcessor
+org.springframework.context.ApplicationContextInitializer=com.novaris.lifesimulator.testsupport.TestDatabaseGuardInitializer
+org.springframework.test.context.TestExecutionListener=com.novaris.lifesimulator.testsupport.TestDatabaseCleanupListener

@@ -1,0 +1,82 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+      - 'database/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+      - 'database/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test and Build Backend (Java 25)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: life_simulator_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Wait for PostgreSQL and initialize schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          until pg_isready -h localhost -p 5432 -U postgres; do
+            echo "Waiting for PostgreSQL service container to accept connections..."
+            sleep 2
+          done
+          echo "PostgreSQL is ready. Initializing schema in life_simulator_test database..."
+          psql -h localhost -p 5432 -U postgres -d life_simulator_test -f database/schema.sql
+          echo "Database schema initialized successfully."
+
+      - name: Make Maven wrapper executable
+        run: chmod +x backend/mvnw
+
+      - name: Run Backend Tests
+        working-directory: backend
+        env:
+          LIFESIMULATOR_TEST_DB_URL: jdbc:postgresql://localhost:5432/life_simulator_test
+          LIFESIMULATOR_TEST_DB_USERNAME: postgres
+          LIFESIMULATOR_TEST_DB_PASSWORD: postgres
+        run: ./mvnw clean test --batch-mode --no-transfer-progress
+
+      - name: Package Backend JAR
+        working-directory: backend
+        run: ./mvnw package -DskipTests --batch-mode --no-transfer-progress
+
+      - name: Archive Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore

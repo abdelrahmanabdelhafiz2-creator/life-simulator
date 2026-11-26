@@ -12,9 +12,9 @@
 "Kiroween 2026 Project: Life Simulator — A personal life-planning app that helps students and young professionals align their time, budget, and goals."
 
 **Text on screen:**
-- Category: Frankenstein
-- Built with: Kiro IDE, Spring Boot 4.0.9, PostgreSQL
-- Uses: Spec-driven development, agent hooks, steering
+- Category: Frankenstein (AI Reasoning Meets Deterministic Life Simulation)
+- Built with: Kiro IDE (primary development environment), Spring Boot 4.0.9 (Java 25), React 19, PostgreSQL
+- Workflow: Spec-driven development, steering docs, agent hooks (with VS Code / IntelliJ IDEA for initial exploration and Figma for complementary UI/UX design)
 
 ---
 
@@ -126,9 +126,9 @@
 **Action:** Toggle demo/personal mode, show data persists
 
 **Text on screen:**
-- Demo mode: No account required, full functionality
-- Personal mode: Backend sync for goals, budget, conflicts
-- No silent data loss: Demo data preserved
+- Demo mode: Offline local workspace (`localStorage`) + local rule-based assistant / optional browser custom AI
+- Personal mode: Full PostgreSQL backend sync for goals, budget, conflicts, LifeSimulatorAgent, Decision Lab, and Reports
+- No silent data loss: Demo data preserved when switching modes
 
 ---
 
@@ -140,8 +140,9 @@
 "Check out the full source code on GitHub. Links below!"
 
 **Text on screen:**
-- GitHub: [your-repo-url]
-- Devpost: [your-devpost-url]
+- GitHub Profile: `https://github.com/abdelrahmanabdelhafiz2-creator`
+- GitHub Repo: `[your-repo-url]` *(owner to insert exact published repository URL)*
+- Devpost: `[your-devpost-url]` *(owner to insert Devpost URL)*
 - Kiroween 2026 — Frankenstein Category
 
 **Visual:** Logo + social handles
@@ -162,9 +163,9 @@
 
 ### Kiro Features Used
 
-1. **Spec-driven development** (2 complete specs)
-2. **Steering documents** (4 guides for Kiro's behavior)
-3. **Agent hooks** (4 automated workflows)
+1. **Spec-driven development** (2 spec folders: `csrf-cookie-persistence`, `schedule-events-crud`, plus `shared-calculation-engine-implementation-spec.md`)
+2. **Steering documents** (4 guides in `.kiro/steering/`: `product.md`, `structure.md`, `tech.md`, `kiro-crew.md`)
+3. **Agent hooks** (4 automated workflows in `.kiro/hooks/`)
 4. **Context-gatherer** (code exploration)
 5. **General-task-execution** (parallel work)
 6. **Kiro Powers** (not used, but available)

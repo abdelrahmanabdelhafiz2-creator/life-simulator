@@ -1,5 +1,10 @@
 package com.novaris.lifesimulator.config;
 
+import java.util.List;
+import java.util.function.Supplier;
+
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -7,24 +12,27 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.RegisterSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import java.util.List;
-import java.util.function.Supplier;
 
 import com.novaris.lifesimulator.security.UserDetailsServiceImpl;
 import com.novaris.lifesimulator.service.AuditLogService;
@@ -33,6 +41,10 @@ import com.novaris.lifesimulator.service.AuditLogService;
 public class SecurityConfig {
 
 	private final AuditLogService auditLogService;
+
+	/** Extra browser origins (comma separated, exact origins) added to the local development list. Empty by default. */
+	@org.springframework.beans.factory.annotation.Value("${lifesimulator.cors.allowed-origins:}")
+	private String extraAllowedOrigins;
 
 	public SecurityConfig(AuditLogService auditLogService) {
 		this.auditLogService = auditLogService;
@@ -65,9 +77,22 @@ public class SecurityConfig {
 						.csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
 				.securityContext(context -> context
 						.securityContextRepository(securityContextRepository()))
+				.sessionManagement(session -> session
+						.sessionAuthenticationStrategy(sessionAuthenticationStrategy(sessionRegistry()))
+						.sessionConcurrency(concurrency -> concurrency
+								.sessionRegistry(sessionRegistry())
+								.maximumSessions(-1)
+								.expiredSessionStrategy(event -> {
+									HttpServletResponse response = event.getResponse();
+									response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+									response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+									response.getWriter().write(
+											"{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Session has expired due to password change or timeout.\",\"code\":\"SESSION_EXPIRED\"}");
+								})))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/csrf",
-								"/api/v1/auth/recovery/**").permitAll()
+								"/api/v1/auth/recovery/**", "/actuator/health", "/actuator/health/**", "/actuator/info")
+						.permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(exception -> exception
 						.authenticationEntryPoint((request, response, ignored) -> {
@@ -91,6 +116,7 @@ public class SecurityConfig {
 							if (authentication != null) {
 								auditLogService.createForAuthentication("USER_LOGOUT", authentication);
 							}
+							SecurityContextHolder.clearContext();
 							response.setStatus(204);
 						}))
 				.formLogin(form -> form.disable())
@@ -104,8 +130,20 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	SessionAuthenticationStrategy sessionAuthenticationStrategy() {
-		return new ChangeSessionIdAuthenticationStrategy();
+	SessionRegistry sessionRegistry() {
+		return new SessionRegistryImpl();
+	}
+
+	@Bean
+	HttpSessionEventPublisher httpSessionEventPublisher() {
+		return new HttpSessionEventPublisher();
+	}
+
+	@Bean
+	SessionAuthenticationStrategy sessionAuthenticationStrategy(SessionRegistry sessionRegistry) {
+		return new CompositeSessionAuthenticationStrategy(List.of(
+				new ChangeSessionIdAuthenticationStrategy(),
+				new RegisterSessionAuthenticationStrategy(sessionRegistry)));
 	}
 
 	@Bean
@@ -138,10 +176,24 @@ public class SecurityConfig {
 	@Bean
 	CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(List.of("http://localhost:5500", "http://127.0.0.1:5500"));
+		List<String> origins = new java.util.ArrayList<>(List.of(
+				"http://localhost:5500", "http://127.0.0.1:5500",
+				"http://localhost:5173", "http://127.0.0.1:5173",
+				"http://localhost:8443", "http://127.0.0.1:8443",
+				"http://localhost:3000", "http://127.0.0.1:3000"));
+		if (extraAllowedOrigins != null) {
+			for (String origin : extraAllowedOrigins.split(",")) {
+				String o = origin.trim();
+				// No wildcard: credentials are allowed, so every extra origin must be named exactly.
+				if (!o.isEmpty() && !o.contains("*") && !origins.contains(o)) {
+					origins.add(o);
+				}
+			}
+		}
+		configuration.setAllowedOrigins(origins);
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(List.of("Content-Type", "X-Requested-With", "X-XSRF-TOKEN"));
-		configuration.setExposedHeaders(List.of("X-XSRF-TOKEN"));
+		configuration.setAllowedHeaders(List.of("Content-Type", "X-Requested-With", "X-XSRF-TOKEN", "X-Request-Id"));
+		configuration.setExposedHeaders(List.of("X-XSRF-TOKEN", "X-Request-Id"));
 		configuration.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", configuration);

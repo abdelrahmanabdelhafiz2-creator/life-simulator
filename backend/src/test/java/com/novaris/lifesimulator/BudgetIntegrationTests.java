@@ -75,13 +75,22 @@ class BudgetIntegrationTests {
 
 	@Test
 	void budgetRejectsInvalidRequestsAndUnauthenticatedAccess() throws Exception {
+		// Without a session every budget endpoint is 401, even for an invalid body: authentication comes first.
 		mockMvc.perform(get("/api/v1/income")).andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/v1/income").with(csrf()).contentType("application/json")
 				.content("""
 						{"title":"","amount":0,"frequency":"YEARLY","category":""}
 						"""))
+				.andExpect(status().isUnauthorized());
+
+		// With a session the same payloads are validation failures (400), not server errors.
+		MockHttpSession session = login(uniqueEmail());
+		mockMvc.perform(post("/api/v1/income").with(csrf()).session(session).contentType("application/json")
+				.content("""
+						{"title":"","amount":0,"frequency":"YEARLY","category":""}
+						"""))
 				.andExpect(status().isBadRequest());
-		mockMvc.perform(post("/api/v1/expenses").with(csrf()).contentType("application/json")
+		mockMvc.perform(post("/api/v1/expenses").with(csrf()).session(session).contentType("application/json")
 				.content("""
 						{"title":"Food","amount":-1,"frequency":"WEEKLY","category":"Living"}
 						"""))
@@ -148,7 +157,12 @@ class BudgetIntegrationTests {
 	private MockHttpSession login(String email) throws Exception {
 		mockMvc.perform(post("/api/v1/auth/register").with(csrf()).contentType("application/json")
 				.content("""
-						{"fullName":"Budget Test","email":"%s","password":"%s"}
+						{"fullName":"Budget Test","email":"%s","password":"%s",
+						 "securityQuestions":[
+							{"questionId":"first_school","answer":"Oak Creek Elementary"},
+							{"questionId":"first_pet","answer":"Barnaby"},
+							{"questionId":"childhood_city","answer":"Seattle"}
+						 ]}
 						""".formatted(email, PASSWORD)))
 				.andExpect(status().isCreated());
 		MvcResult result = mockMvc.perform(post("/api/v1/auth/login").with(csrf()).contentType("application/json")

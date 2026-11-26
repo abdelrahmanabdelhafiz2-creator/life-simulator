@@ -1,6 +1,7 @@
 package com.novaris.lifesimulator.dto.schedule;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -13,6 +14,9 @@ public record ScheduleEventResponse(
 		String recurrence,
 		String eventType,
 		String category,
+		LocalDate eventDate,
+		String priority,
+		String status,
 		Instant createdAt,
 		Instant updatedAt) {
 }

@@ -1,0 +1,198 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap');
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Life Simulator design tokens.
+ * Derived from the original frontend identity (violet #6c5ce7 primary, cool neutral surfaces).
+ * Components consume these through the Tailwind theme below — never raw hex values.
+ */
+:root {
+  --ls-bg: #f6f7fb;
+  --ls-surface: #ffffff;
+  --ls-sunken: #f1f2f8;
+  --ls-hover: #eceef6;
+  --ls-line: #e3e5ee;
+  --ls-line-strong: #cdd0de;
+  --ls-ink: #1b1f33;
+  --ls-ink-2: #474c63;
+  --ls-ink-3: #6b7088;
+
+  --ls-primary: #6c5ce7;
+  --ls-primary-hover: #5a4ad4;
+  --ls-primary-soft: #efedfd;
+  --ls-primary-ink: #4f40c4;
+  --ls-on-primary: #ffffff;
+
+  --ls-success: #17805c;
+  --ls-success-soft: #e5f4ee;
+  --ls-warning: #9c5c0a;
+  --ls-warning-soft: #fcf1df;
+  --ls-danger: #c43543;
+  --ls-danger-soft: #fbe9eb;
+  --ls-info: #2c69c2;
+  --ls-info-soft: #e7effb;
+
+  --ls-chart-1: #6c5ce7;
+  --ls-chart-2: #2f9f97;
+  --ls-chart-3: #df963a;
+  --ls-chart-4: #4c82dc;
+  --ls-chart-5: #cf5d89;
+  --ls-chart-6: #8a91aa;
+
+  --ls-overlay: rgb(17 20 36 / 0.42);
+  color-scheme: light;
+}
+
+.dark {
+  --ls-bg: #0f111a;
+  --ls-surface: #171a26;
+  --ls-sunken: #12141e;
+  --ls-hover: #1f2332;
+  --ls-line: #262a3a;
+  --ls-line-strong: #363b50;
+  --ls-ink: #eceef6;
+  --ls-ink-2: #b6bacb;
+  --ls-ink-3: #8b90a6;
+
+  --ls-primary: #8476f0;
+  --ls-primary-hover: #9689f4;
+  --ls-primary-soft: #252244;
+  --ls-primary-ink: #b3a9ff;
+  --ls-on-primary: #ffffff;
+
+  --ls-success: #4cc79a;
+  --ls-success-soft: #13302a;
+  --ls-warning: #e9ae5a;
+  --ls-warning-soft: #33271a;
+  --ls-danger: #f07580;
+  --ls-danger-soft: #3a1b22;
+  --ls-info: #79a8f0;
+  --ls-info-soft: #172640;
+
+  --ls-chart-1: #8476f0;
+  --ls-chart-2: #3fb8ae;
+  --ls-chart-3: #e9a54e;
+  --ls-chart-4: #6b9cf0;
+  --ls-chart-5: #e07aa3;
+  --ls-chart-6: #7d849c;
+
+  --ls-overlay: rgb(4 5 10 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--ls-bg);
+  --color-surface: var(--ls-surface);
+  --color-sunken: var(--ls-sunken);
+  --color-hover: var(--ls-hover);
+  --color-line: var(--ls-line);
+  --color-line-strong: var(--ls-line-strong);
+  --color-ink: var(--ls-ink);
+  --color-ink-2: var(--ls-ink-2);
+  --color-ink-3: var(--ls-ink-3);
+  --color-primary: var(--ls-primary);
+  --color-primary-hover: var(--ls-primary-hover);
+  --color-primary-soft: var(--ls-primary-soft);
+  --color-primary-ink: var(--ls-primary-ink);
+  --color-on-primary: var(--ls-on-primary);
+  --color-success: var(--ls-success);
+  --color-success-soft: var(--ls-success-soft);
+  --color-warning: var(--ls-warning);
+  --color-warning-soft: var(--ls-warning-soft);
+  --color-danger: var(--ls-danger);
+  --color-danger-soft: var(--ls-danger-soft);
+  --color-info: var(--ls-info);
+  --color-info-soft: var(--ls-info-soft);
+  --color-chart-1: var(--ls-chart-1);
+  --color-chart-2: var(--ls-chart-2);
+  --color-chart-3: var(--ls-chart-3);
+  --color-chart-4: var(--ls-chart-4);
+  --color-chart-5: var(--ls-chart-5);
+  --color-chart-6: var(--ls-chart-6);
+  --color-overlay: var(--ls-overlay);
+
+  --font-sans: 'Geist', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-card: 0 1px 2px rgb(20 24 40 / 0.04), 0 1px 1px rgb(20 24 40 / 0.02);
+  --shadow-pop: 0 16px 40px -12px rgb(20 24 40 / 0.22), 0 2px 8px rgb(20 24 40 / 0.06);
+
+  --spacing-sidebar: 15.5rem;
+  --spacing-topbar: 3.75rem;
+
+  --animate-fade-in: ls-fade-in 160ms ease-out;
+  --animate-slide-up: ls-slide-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-left: ls-slide-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-right: ls-slide-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes ls-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ls-slide-up {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ls-slide-left {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes ls-slide-right {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--ls-bg);
+    color: var(--ls-ink);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ls-primary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--ls-primary-soft);
+    color: var(--ls-ink);
+  }
+  input[type='range'] {
+    accent-color: var(--ls-primary);
+  }
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
+    cursor: pointer;
+  }
+  .dark input[type='date']::-webkit-calendar-picker-indicator,
+  .dark input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

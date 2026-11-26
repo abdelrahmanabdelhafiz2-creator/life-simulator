@@ -1,10 +1,12 @@
 package com.novaris.lifesimulator.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,8 +35,12 @@ public class ScheduleEventController {
 	}
 
 	@GetMapping
-	List<ScheduleEventResponse> listByOwner() {
-		return service.listByOwner().stream().map(this::toResponse).toList();
+	List<ScheduleEventResponse> listByOwner(
+			@RequestParam(required = false) Short dayOfWeek,
+			@RequestParam(required = false) String category,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+		return service.listFiltered(dayOfWeek, category, from, to).stream().map(this::toResponse).toList();
 	}
 
 	@GetMapping("/{id}")
@@ -67,6 +74,9 @@ public class ScheduleEventController {
 		event.setRecurrence(request.recurrence());
 		event.setEventType(request.eventType());
 		event.setCategory(request.category());
+		event.setEventDate(request.eventDate());
+		event.setPriority(request.priority() == null ? "MEDIUM" : request.priority());
+		event.setStatus(request.status() == null ? "SCHEDULED" : request.status());
 		return event;
 	}
 
@@ -80,6 +90,9 @@ public class ScheduleEventController {
 				event.getRecurrence(),
 				event.getEventType(),
 				event.getCategory(),
+				event.getEventDate(),
+				event.getPriority(),
+				event.getStatus(),
 				event.getCreatedAt(),
 				event.getUpdatedAt());
 	}

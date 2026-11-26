@@ -1,7 +1,8 @@
 package com.novaris.lifesimulator.controller;
 
-import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,13 +28,17 @@ public class PasswordRecoveryController {
 	}
 
 	@PostMapping("/start")
-	RecoveryStartResponse startRecovery(@Valid @RequestBody RecoveryStartRequest request, HttpSession session) {
-		return service.startRecovery(request, session);
+	RecoveryStartResponse startRecovery(@Valid @RequestBody RecoveryStartRequest request,
+			HttpSession session, HttpServletRequest servletRequest) {
+		String clientIp = (servletRequest != null) ? servletRequest.getRemoteAddr() : null;
+		return service.startRecovery(request, session, clientIp);
 	}
 
 	@PostMapping("/verify")
-	RecoveryVerifyResponse verifyAnswers(@Valid @RequestBody RecoveryVerifyRequest request, HttpSession session) {
-		return service.verifyAnswers(request, session);
+	RecoveryVerifyResponse verifyAnswers(@Valid @RequestBody RecoveryVerifyRequest request,
+			HttpSession session, HttpServletRequest servletRequest) {
+		String clientIp = (servletRequest != null) ? servletRequest.getRemoteAddr() : null;
+		return service.verifyAnswers(request, session, clientIp);
 	}
 
 	@PostMapping("/reset-password")

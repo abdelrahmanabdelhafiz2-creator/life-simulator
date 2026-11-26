@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 public record SaveSecurityQuestionsRequest(
+		@NotBlank String currentPassword,
 		@NotEmpty @Size(min = 3, max = 3) List<@Valid QuestionAnswer> questions) {
 	
 	public record QuestionAnswer(@NotBlank String questionId, @NotBlank String answer) {

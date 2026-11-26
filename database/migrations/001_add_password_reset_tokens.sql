@@ -13,5 +13,6 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     CONSTRAINT password_reset_tokens_token_unique UNIQUE (token_hash)
 );
 
-CREATE INDEX idx_password_reset_tokens_user ON password_reset_tokens (user_id);
-CREATE INDEX idx_password_reset_tokens_expires ON password_reset_tokens (expires_at);
+-- IF NOT EXISTS: schema.sql also creates these indexes, and every other migration is safe to re-run.
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens (user_id);
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires ON password_reset_tokens (expires_at);

@@ -1,0 +1,727 @@
+{
+  "schema": 1,
+  "notes": [
+    "Shared golden vectors for the canonical planning calculations. Read by backend CalculationVectorTests and by frontend calc.parity.test.ts.",
+    "Every expected value was derived BY HAND from the approved rules, never by running the implementation: committed = sum(minutes x factor) / 60 (WEEKLY 1, BIWEEKLY 0.5, MONTHLY 12/52, ONCE 0, CANCELLED 0, COMPLETED events count); available = max(0, capacity - committed); required = sum of goal hours where status != COMPLETED (ON_HOLD counts); highPriorityRequired = same sum for priority HIGH; balance = available - required; monthly amount = round2(amount x 52/12) per WEEKLY entry; monthlyBalance = income - expenses; savingsGap = monthlyBalance - savingsTarget; activeGoalBudget = sum of budgets of PLANNING and IN_PROGRESS goals.",
+    "All numbers are decimal strings so no tier parses them as binary floats. Comparison is exact on scale 2.",
+    "LS01-A is a RECONSTRUCTED fixture (FX-LS01) built to reproduce the symptoms reported by the earlier audit. It is not original user data.",
+    "Conflict expectations are lists of conflict types (sorted). Issue expectations are lists of issue codes (sorted)."
+  ],
+  "vectors": [
+    {
+      "id": "LS01-A",
+      "reconstructed": true,
+      "description": "FX-LS01: capacity 12.90, goals 10.00 + 2.60, no commitments. Balance is +0.30 and there is no time deficit in any view.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "12.90",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Studies", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "10.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g2", "title": "Side project", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "2.60", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "12.90", "committedWeeklyHours": "0.00", "availableWeeklyHours": "12.90",
+          "requiredGoalHours": "12.60", "weeklyTimeBalance": "0.30", "highPriorityRequiredHours": "10.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS01-B",
+      "description": "Same plan as LS01-A reached through capacity 40.00 and 1,626 committed minutes (27.10 h). Must give the identical balance.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "e1", "dayOfWeek": 1, "startTime": "08:00", "durationMinutes": 300, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e2", "dayOfWeek": 2, "startTime": "08:00", "durationMinutes": 300, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e3", "dayOfWeek": 3, "startTime": "08:00", "durationMinutes": 300, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e4", "dayOfWeek": 4, "startTime": "08:00", "durationMinutes": 300, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e5", "dayOfWeek": 5, "startTime": "08:00", "durationMinutes": 300, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e6", "dayOfWeek": 6, "startTime": "10:00", "durationMinutes": 126, "recurrence": "WEEKLY", "eventType": "FLEXIBLE" }
+        ],
+        "goals": [
+          { "id": "g1", "title": "Studies", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "10.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g2", "title": "Side project", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "2.60", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "27.10", "availableWeeklyHours": "12.90",
+          "requiredGoalHours": "12.60", "weeklyTimeBalance": "0.30", "highPriorityRequiredHours": "10.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS01-C1",
+      "description": "Boundary: required equals available (12.60 vs 12.60) is not a deficit.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "12.60",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Only goal", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "12.60", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "12.60", "committedWeeklyHours": "0.00", "availableWeeklyHours": "12.60",
+          "requiredGoalHours": "12.60", "weeklyTimeBalance": "0.00", "highPriorityRequiredHours": "12.60",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS01-C2",
+      "description": "Boundary: one hundredth of an hour over (12.61 vs 12.60) is a deficit.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "12.60",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Only goal", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "12.61", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "12.60", "committedWeeklyHours": "0.00", "availableWeeklyHours": "12.60",
+          "requiredGoalHours": "12.61", "weeklyTimeBalance": "-0.01", "highPriorityRequiredHours": "12.61",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": ["TIME_DEFICIT"],
+        "scenarioConflictTypes": ["TIME_DEFICIT"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS01-D",
+      "description": "Over-commitment: commitments (12.00) exceed capacity (10.00). Available is clamped at 0.00 and no new conflict type appears.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "10.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "e1", "dayOfWeek": 1, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FLEXIBLE" },
+          { "id": "e2", "dayOfWeek": 2, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FLEXIBLE" }
+        ],
+        "goals": [],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "10.00", "committedWeeklyHours": "12.00", "availableWeeklyHours": "0.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "0.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "TM-A",
+      "description": "Recurrence factors: WEEKLY 60 min = 60, BIWEEKLY 90 min = 45, MONTHLY 240 min = 55.384615392, ONCE = 0, CANCELLED = 0, COMPLETED 30 min = 30. Total 190.384615392 min = 3.1730769 h, published 3.17.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "w1", "dayOfWeek": 1, "startTime": "08:00", "durationMinutes": 60, "recurrence": "WEEKLY", "eventType": "FLEXIBLE" },
+          { "id": "b1", "dayOfWeek": 2, "startTime": "08:00", "durationMinutes": 90, "recurrence": "BIWEEKLY", "eventType": "FLEXIBLE" },
+          { "id": "m1", "dayOfWeek": 3, "startTime": "08:00", "durationMinutes": 240, "recurrence": "MONTHLY", "eventType": "FLEXIBLE" },
+          { "id": "o1", "dayOfWeek": 4, "startTime": "08:00", "durationMinutes": 120, "recurrence": "ONCE", "eventType": "FLEXIBLE" },
+          { "id": "x1", "dayOfWeek": 5, "startTime": "08:00", "durationMinutes": 600, "recurrence": "WEEKLY", "eventType": "FLEXIBLE", "status": "CANCELLED" },
+          { "id": "c1", "dayOfWeek": 6, "startTime": "08:00", "durationMinutes": 30, "recurrence": "WEEKLY", "eventType": "FLEXIBLE", "status": "COMPLETED" }
+        ],
+        "goals": [],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "3.17", "availableWeeklyHours": "36.83",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "36.83", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "MN-A",
+      "description": "Weekly to monthly conversion near rounding boundaries. 2.77 x 52/12 = 12.0033 -> 12.00; 0.23 x 52/12 = 0.9967 -> 1.00; 60 -> 260.00; 45 -> 195.00. Income 800 + 260 + 12 + 1 = 1073.00; expenses 195 + 300 = 495.00.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [],
+        "income": [
+          { "amount": "800.00", "frequency": "MONTHLY" },
+          { "amount": "60.00", "frequency": "WEEKLY" },
+          { "amount": "2.77", "frequency": "WEEKLY" },
+          { "amount": "0.23", "frequency": "WEEKLY" }
+        ],
+        "expenses": [
+          { "amount": "45.00", "frequency": "WEEKLY" },
+          { "amount": "300.00", "frequency": "MONTHLY" }
+        ],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "1073.00", "monthlyExpenses": "495.00", "monthlyBalance": "578.00",
+          "savingsTarget": "0.00", "savingsGap": "578.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS04-A",
+      "description": "Exact equality: balance 1000.10 - 500.00 = 500.10 equals the savings target 500.10, so there is no budget constraint (floats used to raise a false one).",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "500.10",
+        "events": [],
+        "goals": [],
+        "income": [ { "amount": "1000.10", "frequency": "MONTHLY" } ],
+        "expenses": [ { "amount": "500.00", "frequency": "MONTHLY" } ],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "1000.10", "monthlyExpenses": "500.00", "monthlyBalance": "500.10",
+          "savingsTarget": "500.10", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS04-B",
+      "description": "Exact equality: active goal budget 2599.99 equals the monthly balance 2599.99, so the goal budget does not exceed it.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Equipment", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "0.00", "estimatedBudget": "2599.99", "targetDate": "2027-06-30" }
+        ],
+        "income": [ { "amount": "2599.99", "frequency": "MONTHLY" } ],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "2599.99", "monthlyExpenses": "0.00", "monthlyBalance": "2599.99",
+          "savingsTarget": "0.00", "savingsGap": "2599.99", "activeGoalBudget": "2599.99"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS04-B2",
+      "description": "One cent over: goal budget 2600.00 exceeds the monthly balance 2599.99.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Equipment", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "0.00", "estimatedBudget": "2600.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [ { "amount": "2599.99", "frequency": "MONTHLY" } ],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "2599.99", "monthlyExpenses": "0.00", "monthlyBalance": "2599.99",
+          "savingsTarget": "0.00", "savingsGap": "2599.99", "activeGoalBudget": "2600.00"
+        },
+        "baselineConflictTypes": ["GOAL_BUDGET_EXCEEDS_AVAILABLE"],
+        "scenarioConflictTypes": ["GOAL_BUDGET_EXCEEDS_AVAILABLE"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS04-C",
+      "description": "One cent short of the savings target: balance 500.09 vs target 500.10.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "500.10",
+        "events": [],
+        "goals": [],
+        "income": [ { "amount": "500.09", "frequency": "MONTHLY" } ],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "500.09", "monthlyExpenses": "0.00", "monthlyBalance": "500.09",
+          "savingsTarget": "500.10", "savingsGap": "-0.01", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": ["BUDGET_CONSTRAINT"],
+        "scenarioConflictTypes": ["BUDGET_CONSTRAINT"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS05-A",
+      "description": "Pins the approved current goal-funding rule (BD-04): the whole cost of active goals (900.00) is compared with one month of balance (300.00).",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Laptop", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "0.00", "estimatedBudget": "900.00", "targetDate": "2027-11-08" }
+        ],
+        "income": [ { "amount": "300.00", "frequency": "MONTHLY" } ],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "300.00", "monthlyExpenses": "0.00", "monthlyBalance": "300.00",
+          "savingsTarget": "0.00", "savingsGap": "300.00", "activeGoalBudget": "900.00"
+        },
+        "baselineConflictTypes": ["GOAL_BUDGET_EXCEEDS_AVAILABLE"],
+        "scenarioConflictTypes": ["GOAL_BUDGET_EXCEEDS_AVAILABLE"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "EV-A1",
+      "description": "Two overlapping FIXED events where the second is CANCELLED: no overlap conflict and the cancelled event adds no committed time.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "f1", "dayOfWeek": 1, "startTime": "09:00", "durationMinutes": 240, "recurrence": "WEEKLY", "eventType": "FIXED", "status": "SCHEDULED" },
+          { "id": "f2", "dayOfWeek": 1, "startTime": "10:00", "durationMinutes": 120, "recurrence": "WEEKLY", "eventType": "FIXED", "status": "CANCELLED" }
+        ],
+        "goals": [],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "4.00", "availableWeeklyHours": "36.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "36.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "EV-A2",
+      "description": "The same two FIXED events when both are SCHEDULED: an overlap conflict and 6.00 committed hours.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "f1", "dayOfWeek": 1, "startTime": "09:00", "durationMinutes": 240, "recurrence": "WEEKLY", "eventType": "FIXED", "status": "SCHEDULED" },
+          { "id": "f2", "dayOfWeek": 1, "startTime": "10:00", "durationMinutes": 120, "recurrence": "WEEKLY", "eventType": "FIXED", "status": "SCHEDULED" }
+        ],
+        "goals": [],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "6.00", "availableWeeklyHours": "34.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "34.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": ["SCHEDULE_OVERLAP"],
+        "scenarioConflictTypes": ["SCHEDULE_OVERLAP"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "EV-B",
+      "description": "Goal statuses: ON_HOLD counts toward required and high-priority hours; COMPLETED does not. Required 3.00 + 5.00 = 8.00; high-priority 3.00.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Paused high", "priority": "HIGH", "status": "ON_HOLD", "requiredWeeklyHours": "3.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g2", "title": "Active medium", "priority": "MEDIUM", "status": "IN_PROGRESS", "requiredWeeklyHours": "5.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g3", "title": "Finished high", "priority": "HIGH", "status": "COMPLETED", "requiredWeeklyHours": "9.00", "estimatedBudget": "0.00", "targetDate": "2026-01-31" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": {}
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "8.00", "weeklyTimeBalance": "32.00", "highPriorityRequiredHours": "3.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "LS03-A",
+      "description": "FX-LS03: available 10.00, High goals 8.00 + 7.00, Medium 2.00. Scenario sets required hours to 5.00. TIME_DEFICIT is resolved, COMPETING_PRIORITIES remains (it uses the saved goals), and the contradiction is reported as an issue.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "e1", "dayOfWeek": 1, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e2", "dayOfWeek": 2, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e3", "dayOfWeek": 3, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e4", "dayOfWeek": 4, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e5", "dayOfWeek": 5, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" }
+        ],
+        "goals": [
+          { "id": "g1", "title": "High one", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "8.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g2", "title": "High two", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "7.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g3", "title": "Medium", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "2.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": { "REQUIRED_GOAL_HOURS": "5.00" }
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "30.00", "availableWeeklyHours": "10.00",
+          "requiredGoalHours": "17.00", "weeklyTimeBalance": "-7.00", "highPriorityRequiredHours": "15.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "scenario": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "30.00", "availableWeeklyHours": "10.00",
+          "requiredGoalHours": "5.00", "weeklyTimeBalance": "5.00", "highPriorityRequiredHours": "15.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "deltas": {
+          "availableWeeklyHours": "0.00", "requiredGoalHours": "-12.00", "weeklyTimeBalance": "12.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00", "savingsGap": "0.00",
+          "conflictCount": -1
+        },
+        "baselineConflictTypes": ["COMPETING_PRIORITIES", "TIME_DEFICIT"],
+        "scenarioConflictTypes": ["COMPETING_PRIORITIES"],
+        "resolvedConflictTypes": ["TIME_DEFICIT"],
+        "addedConflictTypes": [],
+        "issueCodes": ["SCENARIO_REQUIRED_BELOW_HIGH_PRIORITY"]
+      }
+    },
+    {
+      "id": "LS03-B",
+      "description": "A single High goal needs 15.00 h but only 10.00 is available. The scenario lowers required hours to 5.00: no conflict is raised (the competing rule needs two High goals) but the contradiction is reported as an issue.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "e1", "dayOfWeek": 1, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e2", "dayOfWeek": 2, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e3", "dayOfWeek": 3, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e4", "dayOfWeek": 4, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e5", "dayOfWeek": 5, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" }
+        ],
+        "goals": [
+          { "id": "g1", "title": "High one", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "15.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": { "REQUIRED_GOAL_HOURS": "5.00" }
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "30.00", "availableWeeklyHours": "10.00",
+          "requiredGoalHours": "15.00", "weeklyTimeBalance": "-5.00", "highPriorityRequiredHours": "15.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "scenario": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "30.00", "availableWeeklyHours": "10.00",
+          "requiredGoalHours": "5.00", "weeklyTimeBalance": "5.00", "highPriorityRequiredHours": "15.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "deltas": {
+          "availableWeeklyHours": "0.00", "requiredGoalHours": "-10.00", "weeklyTimeBalance": "10.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00", "savingsGap": "0.00",
+          "conflictCount": -1
+        },
+        "baselineConflictTypes": ["TIME_DEFICIT"],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": ["TIME_DEFICIT"],
+        "addedConflictTypes": [],
+        "issueCodes": ["SCENARIO_REQUIRED_BELOW_HIGH_PRIORITY"]
+      }
+    },
+    {
+      "id": "LS03-C",
+      "description": "Scenario available hours (45.00) exceed weekly capacity (40.00): impossible, reported as an issue.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [],
+        "income": [],
+        "expenses": [],
+        "modifications": { "AVAILABLE_WEEKLY_HOURS": "45.00" }
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "scenario": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "45.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "45.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "deltas": {
+          "availableWeeklyHours": "5.00", "requiredGoalHours": "0.00", "weeklyTimeBalance": "5.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00", "savingsGap": "0.00",
+          "conflictCount": 0
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": [],
+        "issueCodes": ["SCENARIO_AVAILABLE_EXCEEDS_CAPACITY"]
+      }
+    },
+    {
+      "id": "LS03-D",
+      "description": "Both contradictions at once: available 45.00 (capacity 40.00) and required 5.00 (High goals need 15.00).",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "0.00",
+        "events": [
+          { "id": "e1", "dayOfWeek": 1, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e2", "dayOfWeek": 2, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e3", "dayOfWeek": 3, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e4", "dayOfWeek": 4, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" },
+          { "id": "e5", "dayOfWeek": 5, "startTime": "08:00", "durationMinutes": 360, "recurrence": "WEEKLY", "eventType": "FIXED" }
+        ],
+        "goals": [
+          { "id": "g1", "title": "High one", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "8.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g2", "title": "High two", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "7.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": { "AVAILABLE_WEEKLY_HOURS": "45.00", "REQUIRED_GOAL_HOURS": "5.00" }
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "30.00", "availableWeeklyHours": "10.00",
+          "requiredGoalHours": "15.00", "weeklyTimeBalance": "-5.00", "highPriorityRequiredHours": "15.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "scenario": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "30.00", "availableWeeklyHours": "45.00",
+          "requiredGoalHours": "5.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "15.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "deltas": {
+          "availableWeeklyHours": "35.00", "requiredGoalHours": "-10.00", "weeklyTimeBalance": "45.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00", "savingsGap": "0.00",
+          "conflictCount": -2
+        },
+        "baselineConflictTypes": ["COMPETING_PRIORITIES", "TIME_DEFICIT"],
+        "scenarioConflictTypes": [],
+        "resolvedConflictTypes": ["COMPETING_PRIORITIES", "TIME_DEFICIT"],
+        "addedConflictTypes": [],
+        "issueCodes": ["SCENARIO_AVAILABLE_EXCEEDS_CAPACITY", "SCENARIO_REQUIRED_BELOW_HIGH_PRIORITY"]
+      }
+    },
+    {
+      "id": "SC-B",
+      "description": "Money scenario: raising expenses from 800.00 to 900.00 drops the balance from 200.00 to 100.00 and the savings gap from +50.00 to -50.00, adding a budget constraint.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "40.00",
+        "savingsTarget": "150.00",
+        "events": [],
+        "goals": [],
+        "income": [ { "amount": "1000.00", "frequency": "MONTHLY" } ],
+        "expenses": [ { "amount": "800.00", "frequency": "MONTHLY" } ],
+        "modifications": { "MONTHLY_EXPENSES": "900.00" }
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "1000.00", "monthlyExpenses": "800.00", "monthlyBalance": "200.00",
+          "savingsTarget": "150.00", "savingsGap": "50.00", "activeGoalBudget": "0.00"
+        },
+        "scenario": {
+          "weeklyCapacityHours": "40.00", "committedWeeklyHours": "0.00", "availableWeeklyHours": "40.00",
+          "requiredGoalHours": "0.00", "weeklyTimeBalance": "40.00", "highPriorityRequiredHours": "0.00",
+          "monthlyIncome": "1000.00", "monthlyExpenses": "900.00", "monthlyBalance": "100.00",
+          "savingsTarget": "150.00", "savingsGap": "-50.00", "activeGoalBudget": "0.00"
+        },
+        "deltas": {
+          "availableWeeklyHours": "0.00", "requiredGoalHours": "0.00", "weeklyTimeBalance": "0.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "100.00", "monthlyBalance": "-100.00", "savingsGap": "-100.00",
+          "conflictCount": 1
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": ["BUDGET_CONSTRAINT"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": ["BUDGET_CONSTRAINT"],
+        "issueCodes": []
+      }
+    },
+    {
+      "id": "SC-C",
+      "description": "Decimal scenario on the LS-01 fixture: available hours 12.00 against required 12.60 is a deficit of 0.60, which whole-hour arithmetic used to hide or distort.",
+      "input": {
+        "analysisDate": "2026-11-08",
+        "weeklyCapacityHours": "12.90",
+        "savingsTarget": "0.00",
+        "events": [],
+        "goals": [
+          { "id": "g1", "title": "Studies", "priority": "HIGH", "status": "IN_PROGRESS", "requiredWeeklyHours": "10.00", "estimatedBudget": "0.00", "targetDate": "2027-06-30" },
+          { "id": "g2", "title": "Side project", "priority": "MEDIUM", "status": "PLANNING", "requiredWeeklyHours": "2.60", "estimatedBudget": "0.00", "targetDate": "2027-06-30" }
+        ],
+        "income": [],
+        "expenses": [],
+        "modifications": { "AVAILABLE_WEEKLY_HOURS": "12.00" }
+      },
+      "expected": {
+        "baseline": {
+          "weeklyCapacityHours": "12.90", "committedWeeklyHours": "0.00", "availableWeeklyHours": "12.90",
+          "requiredGoalHours": "12.60", "weeklyTimeBalance": "0.30", "highPriorityRequiredHours": "10.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "scenario": {
+          "weeklyCapacityHours": "12.90", "committedWeeklyHours": "0.00", "availableWeeklyHours": "12.00",
+          "requiredGoalHours": "12.60", "weeklyTimeBalance": "-0.60", "highPriorityRequiredHours": "10.00",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00",
+          "savingsTarget": "0.00", "savingsGap": "0.00", "activeGoalBudget": "0.00"
+        },
+        "deltas": {
+          "availableWeeklyHours": "-0.90", "requiredGoalHours": "0.00", "weeklyTimeBalance": "-0.90",
+          "monthlyIncome": "0.00", "monthlyExpenses": "0.00", "monthlyBalance": "0.00", "savingsGap": "0.00",
+          "conflictCount": 1
+        },
+        "baselineConflictTypes": [],
+        "scenarioConflictTypes": ["TIME_DEFICIT"],
+        "resolvedConflictTypes": [],
+        "addedConflictTypes": ["TIME_DEFICIT"],
+        "issueCodes": []
+      }
+    }
+  ]
+}

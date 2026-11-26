@@ -1,0 +1,3 @@
+# The application refuses to start without an explicitly named database (there is no default database).
+org.springframework.boot.EnvironmentPostProcessor=com.novaris.lifesimulator.config.DatabaseConfigurationGuard
+org.springframework.boot.diagnostics.FailureAnalyzer=com.novaris.lifesimulator.config.DatabaseNotConfiguredFailureAnalyzer

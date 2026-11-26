@@ -17,8 +17,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.novaris.lifesimulator.dto.goal.GoalDependencyRequest;
+import com.novaris.lifesimulator.dto.goal.GoalDependencyResponse;
 import com.novaris.lifesimulator.dto.goal.GoalRequest;
 import com.novaris.lifesimulator.dto.goal.GoalResponse;
+import com.novaris.lifesimulator.dto.goal.MilestoneRequest;
+import com.novaris.lifesimulator.dto.goal.MilestoneResponse;
 import com.novaris.lifesimulator.service.LifeGoalService;
 
 @RestController
@@ -56,5 +60,45 @@ public class LifeGoalController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@PathVariable UUID id) {
 		service.delete(id);
+	}
+
+	@GetMapping("/{id}/milestones")
+	List<MilestoneResponse> listMilestones(@PathVariable UUID id) {
+		return service.listMilestones(id);
+	}
+
+	@PostMapping("/{id}/milestones")
+	@ResponseStatus(HttpStatus.CREATED)
+	MilestoneResponse createMilestone(@PathVariable UUID id, @Valid @RequestBody MilestoneRequest request) {
+		return service.createMilestone(id, request);
+	}
+
+	@PutMapping("/{id}/milestones/{milestoneId}")
+	MilestoneResponse updateMilestone(@PathVariable UUID id, @PathVariable UUID milestoneId,
+			@Valid @RequestBody MilestoneRequest request) {
+		return service.updateMilestone(id, milestoneId, request);
+	}
+
+	@DeleteMapping("/{id}/milestones/{milestoneId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteMilestone(@PathVariable UUID id, @PathVariable UUID milestoneId) {
+		service.deleteMilestone(id, milestoneId);
+	}
+
+	@GetMapping("/{id}/dependencies")
+	List<GoalDependencyResponse> listDependencies(@PathVariable UUID id) {
+		return service.listDependencies(id);
+	}
+
+	@PostMapping("/{id}/dependencies")
+	@ResponseStatus(HttpStatus.CREATED)
+	GoalDependencyResponse addDependency(@PathVariable UUID id, @Valid @RequestBody GoalDependencyRequest request) {
+		return service.addDependency(id, request);
+	}
+
+	@DeleteMapping("/{id}/dependencies/{dependencyId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeDependency(@PathVariable UUID id, @PathVariable UUID dependencyId) {
+		service.removeDependency(id, dependencyId);
 	}
 }

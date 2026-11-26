@@ -1,15 +1,39 @@
 spring:
   application:
     name: life-simulator
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
-    url: ${LIFESIMULATOR_DB_URL:jdbc:postgresql://localhost:5432/life_simulator}
-    username: ${LIFESIMULATOR_DB_USERNAME:postgres}
+    # No default database, on purpose. The application starts only when the operator names the database and the
+    # database user explicitly. DatabaseConfigurationGuard checks both before any bean or connection pool exists and
+    # stops with "The database is not configured" naming the missing variable. A default would eventually point a
+    # development run or a test at real data.
+    # (Tests do not use these variables: they are forced onto a *_test database, see TestDatabaseGuard.)
+    url: ${LIFESIMULATOR_DB_URL}
+    username: ${LIFESIMULATOR_DB_USERNAME}
     password: ${LIFESIMULATOR_DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: life-simulator-hikari
+      maximum-pool-size: ${LIFESIMULATOR_DB_POOL_MAX:12}
+      minimum-idle: 2
+      connection-timeout: 10000
+      validation-timeout: 3000
+      max-lifetime: 1800000
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${PORT:${SERVER_PORT:8080}}
+  # none = never trust X-Forwarded-* headers (safe default). Use framework or native only behind a reverse proxy that overwrites client-supplied forwarded headers.
+  forward-headers-strategy: ${LIFESIMULATOR_FORWARD_HEADERS_STRATEGY:none}
+  shutdown: graceful
   servlet:
     session:
       timeout: 30m
@@ -17,3 +41,84 @@ spring:
         http-only: true
         same-site: lax
         secure: ${LIFESIMULATOR_SESSION_COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+    env:
+      enabled: false
+    configprops:
+      enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.novaris.lifesimulator: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [req:%X{requestId:-none}] %logger{36} - %msg%n"
+
+lifesimulator:
+  cors:
+    # Extra allowed browser origins, comma separated (for example https://app.example.com). Local development origins are always allowed.
+    allowed-origins: ${LIFESIMULATOR_CORS_ALLOWED_ORIGINS:}
+  security:
+    recovery:
+      max-failed-attempts: ${LIFESIMULATOR_RECOVERY_MAX_ATTEMPTS:5}
+      lockout-duration-minutes: ${LIFESIMULATOR_RECOVERY_LOCKOUT_MINUTES:15}
+      attempt-window-minutes: ${LIFESIMULATOR_RECOVERY_WINDOW_MINUTES:30}
+      ip-rate-limit-per-minute: ${LIFESIMULATOR_RECOVERY_IP_LIMIT_PER_MINUTE:30}
+      decoy-secret: ${LIFESIMULATOR_RECOVERY_DECOY_SECRET:}
+      identifier-secret: ${LIFESIMULATOR_RECOVERY_IDENTIFIER_SECRET:}
+      cleanup-retention-days: ${LIFESIMULATOR_RECOVERY_CLEANUP_RETENTION_DAYS:7}
+      cleanup-cron: ${LIFESIMULATOR_RECOVERY_CLEANUP_CRON:0 0 3 * * *}
+  agent:
+    # How long POST .../messages waits for the background task before answering 202 (the browser then polls the task).
+    turn-wait-seconds: ${LIFESIMULATOR_AGENT_TURN_WAIT_SECONDS:20}
+    # How long a worker may hold a task before another worker may take it over (covers a crash without a restart).
+    task-lease-seconds: ${LIFESIMULATOR_AGENT_TASK_LEASE_SECONDS:1900}
+    # How often pending tasks and abandoned ones are (re)started, in milliseconds.
+    recovery-interval-millis: ${LIFESIMULATOR_AGENT_RECOVERY_INTERVAL_MILLIS:15000}
+    # How many times one task is started at most (provider retries inside one start are not counted).
+    max-task-attempts: ${LIFESIMULATOR_AGENT_MAX_TASK_ATTEMPTS:3}
+  ai:
+    # The system (platform-level) AI provider. Types: openrouter, gemini, lm-studio, openai-compatible.
+    # Blank = decide from the environment: openrouter when OPENROUTER_API_KEY is present, otherwise gemini.
+    # An administrator listed in admin-emails may override these values at run time (Settings > AI provider).
+    provider: ${LIFESIMULATOR_AI_PROVIDER:}
+    # OpenRouter system provider: a FIXED model (never openrouter/free or another router). Key from the environment only.
+    openrouter-api-key: ${OPENROUTER_API_KEY:}
+    openrouter-model: ${OPENROUTER_MODEL:nvidia/nemotron-3.5-lightning:free}
+    openrouter-base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+    # One request to the model: default 300 seconds (5 minutes).
+    openrouter-timeout-seconds: ${OPENROUTER_TIMEOUT_SECONDS:300}
+    # Shared-provider protection (the free tier allows 20 requests per minute and a daily request budget).
+    platform-max-calls-per-minute: ${LIFESIMULATOR_AI_PLATFORM_CALLS_PER_MINUTE:15}
+    platform-max-concurrent: ${LIFESIMULATOR_AI_PLATFORM_CONCURRENT:2}
+    platform-max-calls-per-day: ${LIFESIMULATOR_AI_PLATFORM_CALLS_PER_DAY:0}
+    platform-wait-seconds: ${LIFESIMULATOR_AI_PLATFORM_WAIT_SECONDS:20}
+    # Blank = the provider type's standard URL (Gemini: generativelanguage.googleapis.com, LM Studio: http://localhost:1234/v1).
+    base-url: ${LIFESIMULATOR_AI_BASE_URL:}
+    # Used by lm-studio and openai-compatible. Never logged or returned by any API.
+    api-key: ${LIFESIMULATOR_AI_API_KEY:}
+    # Used by the gemini provider (the standard Gemini environment variable).
+    gemini-api-key: ${GEMINI_API_KEY:}
+    # Blank = provider default (gemini: gemini-3.5-flash; lm-studio: the model that is loaded).
+    model: ${LIFESIMULATOR_AI_MODEL:}
+    timeout-seconds: ${LIFESIMULATOR_AI_TIMEOUT_SECONDS:60}
+    allow-local-base-urls: ${LIFESIMULATOR_AI_ALLOW_LOCAL_URLS:true}
+    allowed-hosts: ${LIFESIMULATOR_AI_ALLOWED_HOSTS:}
+    admin-emails: ${LIFESIMULATOR_AI_ADMIN_EMAILS:}
+    # Base64 of 32 random bytes. Without it, API keys cannot be stored (the environment key above still works).
+    secret-key: ${LIFESIMULATOR_SECRET_KEY:}
+    retry-attempts: ${LIFESIMULATOR_AI_RETRY_ATTEMPTS:1}
+    retry-backoff-millis: ${LIFESIMULATOR_AI_RETRY_BACKOFF_MILLIS:700}
+    # Requests one account may send to any AI provider per minute (protects the platform provider's key and quota).
+    max-calls-per-minute: ${LIFESIMULATOR_AI_MAX_CALLS_PER_MINUTE:30}

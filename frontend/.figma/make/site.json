@@ -1,0 +1,10 @@
+{
+  "description": "Plan goals, schedules, and finances in one place, spot conflicts, and compare what-if scenarios to make more informed life decisions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

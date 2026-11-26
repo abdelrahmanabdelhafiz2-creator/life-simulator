@@ -1,5 +1,6 @@
 package com.novaris.lifesimulator.dto.schedule;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 
 import jakarta.validation.constraints.NotBlank;
@@ -13,5 +14,13 @@ public record ScheduleEventRequest(
 		@NotNull Integer durationMinutes,
 		@NotBlank String recurrence,
 		@NotBlank String eventType,
-		@NotBlank @Size(max = 100) String category) {
+		@NotBlank @Size(max = 100) String category,
+		LocalDate eventDate,
+		String priority,
+		String status) {
+
+	public ScheduleEventRequest(String title, Short dayOfWeek, LocalTime startTime, Integer durationMinutes,
+			String recurrence, String eventType, String category) {
+		this(title, dayOfWeek, startTime, durationMinutes, recurrence, eventType, category, null, "MEDIUM", "SCHEDULED");
+	}
 }

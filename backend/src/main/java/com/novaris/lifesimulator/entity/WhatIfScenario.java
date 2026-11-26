@@ -61,4 +61,10 @@ public class WhatIfScenario {
 	public void setModifications(List<ScenarioModification> modifications) { this.modifications = modifications; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }
+
+	/**
+	 * Marks the scenario row as modified so {@code @UpdateTimestamp} refreshes {@code updated_at}. Used when only the
+	 * child modification rows changed, which otherwise leaves the parent row clean and its timestamp stale.
+	 */
+	public void touch() { this.updatedAt = Instant.now(); }
 }

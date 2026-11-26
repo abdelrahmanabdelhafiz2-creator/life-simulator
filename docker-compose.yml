@@ -1,0 +1,107 @@
+x-default-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Isolated PostgreSQL Database for Docker local development
+  # Completely isolated from host PostgreSQL instance and existing databases
+  db:
+    image: postgres:17-alpine
+    container_name: life-simulator-db
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: life_simulator_docker
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD to a strong local password before running docker compose}
+    ports:
+      # Bound to host port 5433 to strictly avoid conflict with any local PostgreSQL on 5432
+      - "127.0.0.1:${DOCKER_DB_PORT:-5433}:5432"
+    volumes:
+      # Isolated Docker named volume (does NOT touch host files or host databases)
+      - ls_docker_pgdata:/var/lib/postgresql/data
+      # Automatically initialize schema on first volume initialization
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - life_simulator_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d life_simulator_docker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Life Simulator Backend (Spring Boot, Java 25)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: life-simulator-backend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    environment:
+      LIFESIMULATOR_DB_URL: jdbc:postgresql://db:5432/life_simulator_docker
+      LIFESIMULATOR_DB_USERNAME: postgres
+      LIFESIMULATOR_DB_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD to a strong local password before running docker compose}
+      SERVER_PORT: 8080
+      LIFESIMULATOR_FORWARD_HEADERS_STRATEGY: ${LIFESIMULATOR_FORWARD_HEADERS_STRATEGY:-framework}
+      LIFESIMULATOR_SESSION_COOKIE_SECURE: ${LIFESIMULATOR_SESSION_COOKIE_SECURE:-false}
+      LIFESIMULATOR_CORS_ALLOWED_ORIGINS: ${LIFESIMULATOR_CORS_ALLOWED_ORIGINS:-}
+      LIFESIMULATOR_SECRET_KEY: ${LIFESIMULATOR_SECRET_KEY:-}
+      LIFESIMULATOR_RECOVERY_DECOY_SECRET: ${LIFESIMULATOR_RECOVERY_DECOY_SECRET:-}
+      LIFESIMULATOR_RECOVERY_IDENTIFIER_SECRET: ${LIFESIMULATOR_RECOVERY_IDENTIFIER_SECRET:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - life_simulator_network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Life Simulator Frontend (React/Vite served via Nginx reverse proxy)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: life-simulator-frontend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    environment:
+      PORT: 80
+      API_UPSTREAM: http://backend:8080
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - life_simulator_network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+networks:
+  life_simulator_network:
+    name: life_simulator_network
+    driver: bridge
+
+volumes:
+  ls_docker_pgdata:
+    name: ls_docker_pgdata

@@ -15,8 +15,8 @@ public record GoalRequest(
 		@NotBlank @Size(max = 100) String category,
 		@NotBlank String priority,
 		@NotNull LocalDate targetDate,
-		@NotNull @DecimalMin("0.00") BigDecimal requiredWeeklyHours,
-		@NotNull @DecimalMin("0.00") BigDecimal estimatedBudget,
+		@NotNull @DecimalMin("0.00") @DecimalMax("168.00") BigDecimal requiredWeeklyHours,
+		@NotNull @DecimalMin("0.00") @DecimalMax("9999999999.99") BigDecimal estimatedBudget,
 		@NotBlank String status,
 		@NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal progressPercent) {
 }

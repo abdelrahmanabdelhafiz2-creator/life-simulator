@@ -2,11 +2,8 @@ package com.novaris.lifesimulator.entity;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
-
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,6 +13,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "income_entries")
@@ -43,6 +44,9 @@ public class IncomeEntry {
 	@Column(name = "category", nullable = false, length = 100)
 	private String category;
 
+	@Column(name = "entry_date", nullable = false)
+	private LocalDate entryDate = LocalDate.now();
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -51,15 +55,20 @@ public class IncomeEntry {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
-	protected IncomeEntry() {
+	public IncomeEntry() {
 	}
 
 	public IncomeEntry(User owner, String title, BigDecimal amount, String frequency, String category) {
+		this(owner, title, amount, frequency, category, LocalDate.now());
+	}
+
+	public IncomeEntry(User owner, String title, BigDecimal amount, String frequency, String category, LocalDate entryDate) {
 		this.owner = owner;
 		this.title = title;
 		this.amount = amount;
 		this.frequency = frequency;
 		this.category = category;
+		this.entryDate = entryDate == null ? LocalDate.now() : entryDate;
 	}
 
 	public UUID getId() { return id; }
@@ -73,6 +82,8 @@ public class IncomeEntry {
 	public void setFrequency(String frequency) { this.frequency = frequency; }
 	public String getCategory() { return category; }
 	public void setCategory(String category) { this.category = category; }
+	public LocalDate getEntryDate() { return entryDate; }
+	public void setEntryDate(LocalDate entryDate) { this.entryDate = entryDate == null ? LocalDate.now() : entryDate; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }
 }

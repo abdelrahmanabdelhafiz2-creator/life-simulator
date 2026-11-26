@@ -7,3 +7,7 @@
 5. **Ownership Enforcement**: Every service method resolves the owner exclusively from `CurrentUserService.requireUserId()` and never trusts client-supplied user IDs.
 6. **Account Deletion**: Requires re-entering the current password and typing `DELETE`, deletes all owned records via PostgreSQL `ON DELETE CASCADE`, retains anonymized audit history (`ON DELETE SET NULL`), and invalidates the HTTP session.
 7. **Structured & Audit Logging**: Every HTTP request receives an `X-Request-Id` correlation header logged via SLF4J MDC. Passwords, hashes, security answers, reset tokens, and session IDs are never written to application or audit logs.
+
+## Reporting a Vulnerability
+
+No dedicated security contact email has been published in this repository yet (`[owner input required]`). Until a security disclosure address or GitHub Security Advisory channel is added by the repository owner ([GitHub profile](https://github.com/abdelrahmanabdelhafiz2-creator)), please avoid posting exploit details in public issues.
