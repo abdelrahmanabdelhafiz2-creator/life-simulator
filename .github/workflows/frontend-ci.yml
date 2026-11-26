@@ -25,6 +25,7 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
+          version: 10.34.3
           run_install: false
 
       - name: Set up Node.js 22
