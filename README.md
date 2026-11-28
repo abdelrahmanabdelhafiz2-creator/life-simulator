@@ -35,7 +35,7 @@ Life Simulator is a full-stack decision-support and personal planning applicatio
 
 - Brute-force rate limiting of **login** (password recovery is rate limited).
 - Comparison criteria written as formulas by the user (the comparison weighs a catalog of eight exact metrics). A server-side PDF (the HTML report is print-ready).
-- A long Agent conversation against a **real** AI provider has not been verified: the automated Agent tests use a scripted provider, and the real OpenRouter model was exercised with one chat reply, one structured extraction through the real prompts and parser, an invalid key and an unknown model. The shared free tier allows about 50 requests a day. See [docs/AI_PLATFORM_VERIFICATION_REPORT.md](docs/AI_PLATFORM_VERIFICATION_REPORT.md), [docs/TESTING.md](docs/TESTING.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+- A long Agent conversation against a **real** AI provider has not been verified: the automated Agent tests use a scripted provider, and the real OpenRouter model was exercised with one chat reply, one structured extraction through the real prompts and parser, an invalid key and an unknown model. The shared free tier allows about 50 requests a day. See [docs/TESTING.md](docs/TESTING.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -78,11 +78,7 @@ Life-Simulator/
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Starting, configuring and running the application |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Implementation roadmap for the nine approved future capabilities |
-| [docs/ENGINEERING_REPORT.md](docs/ENGINEERING_REPORT.md) | Audit findings, fixes, verification results |
 | [docs/DECISION_INPUT.md](docs/DECISION_INPUT.md) | The decision input: the two prompts, the record, the extraction lifecycle, write rules, continuity, Analyze now, what unknown does to the engine |
-| [docs/FINAL_ENGINEERING_STATUS.md](docs/FINAL_ENGINEERING_STATUS.md) | **Start here for the current status**: architecture as it is, the nine capabilities classified from code and evidence, test inventory, security and reliability assessment, prioritised defects, completion estimate, verdict |
-| [docs/AI_PLATFORM_VERIFICATION_REPORT.md](docs/AI_PLATFORM_VERIFICATION_REPORT.md) | Final report of the OpenRouter, dual-prompt, Decision Input and null-handling work: what is verified, how, and what is not |
-| [docs/AGENT_VERIFICATION_REPORT.md](docs/AGENT_VERIFICATION_REPORT.md) | Report of the first Agent platform delivery (superseded where the newer report differs) |
 | [DATABASE_SETUP.md](DATABASE_SETUP.md), [LOCAL_SETUP.md](LOCAL_SETUP.md), [SECURITY.md](SECURITY.md) | Setup and security notes |
 
 ## Getting started
